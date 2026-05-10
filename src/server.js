@@ -15,7 +15,8 @@ class Server {
         this.paths = {
             users: '/api/users',
             admin: '/api/admin',
-            auth: '/api/auth'
+            auth: '/api/auth',
+            properties: '/api/properties'
         };
 
         this.connectDB();
@@ -64,6 +65,7 @@ class Server {
         this.app.use(this.paths.users, require('./routes/user.routes'));
         this.app.use(this.paths.admin, require('./routes/admin.routes'));
         this.app.use(this.paths.auth, require('./routes/user.routes'));
+        this.app.use(this.paths.properties, require('./routes/property.routes'));
     }
 
     listen() {
