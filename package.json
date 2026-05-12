@@ -4,11 +4,11 @@
   "description": "Este es un portal inmobliario.",
   "main": "./src/app.js",
   "scripts": {
-    "start": "node",
-    "dev": "nodemon",
-    "migrate": "sequelize db:migrate",
-    "undo": "sequelize db:migrate:undo",
-    "seed": "sequelize db:seed:all"
+    "start": "node ./src/app.js",
+    "dev": "nodemon ./src/app.js",
+    "db:migrate:up": "npx sequelize-cli db:migrate",
+    "db:migrate:down": "npx sequelize-cli db:migrate:undo",
+    "db:seed": "npx sequelize-cli db:seed:all"
   },
   "keywords": [
     "portal",

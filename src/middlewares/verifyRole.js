@@ -1,52 +1,27 @@
-const User = require('../models/user');
-const Role = require('../models/role');
+// empezamos para la corta N°2 y clases
+const { hasAnyRole } = require('../utils/roleHelpers');
 
+//  Construye middleware para permitir solo roles indicados.
 const verifyRole = (...allowedRoles) => {
+    // Middleware que permite acceso solo a roles autorizados.
     return async (req, res, next) => {
         try {
-            const userId = req.user?.id;
-
-            if (!userId) {
+            if (!req.user) {
                 return res.status(401).json({
-                    message: 'Unauthorized: user not authenticated'
+                    message: 'Usuario no autenticado'
                 });
             }
 
-            const user = await User.findByPk(userId, {
-                include: [
-                    {
-                        model: Role,
-                        as: 'role',
-                        attributes: ['id', 'name']
-                    }
-                ]
-            });
-
-            if (!user) {
-                return res.status(404).json({
-                    message: 'User not found'
-                });
-            }
-
-            const userRole = user.role?.name;
-
-            if (!userRole) {
+            if (!hasAnyRole(req.user, allowedRoles)) {
                 return res.status(403).json({
-                    message: 'User has no assigned role'
-                });
-            }
-
-            if (!allowedRoles.includes(userRole)) {
-                return res.status(403).json({
-                    message: 'Access denied: insufficient permissions'
+                    message: 'Acceso denegado por permisos insuficientes'
                 });
             }
 
             next();
         } catch (error) {
-            console.error(error);
             return res.status(500).json({
-                message: 'Error verifying role'
+                message: 'Error al verificar permisos de rol'
             });
         }
     };

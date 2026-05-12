@@ -1,31 +1,138 @@
-const { request, response } = require('express');
+// empezamos para la corta N°2
 const bcryptjs = require('bcryptjs');
 const { Op } = require('sequelize');
-
-const User = require('../models/user');
-const Role = require('../models/role');
+const { User, Role, Agency } = require('../models/initModels');
 const validateRut = require('../utils/rutVerification');
+const { hasRole } = require('../utils/roleHelpers');
 
-const createUser = async (req = request, res = response) => {
+//Cada vez que se consulte un usuario, se incluirá su rol y su agencia.
+const userInclude = [
+    {
+        model: Role,
+        as: 'role',
+        attributes: ['id', 'name']
+    },
+    {
+        model: Agency,
+        as: 'agency',
+        attributes: ['id', 'name', 'isActive']
+    }
+];
+
+// Resuelve rol objetivo por id o nombre recibido en el body.
+const resolveTargetRole = async (roleId, roleName) => {
+    if (roleId) {
+        return Role.findByPk(roleId);
+    }
+
+    if (roleName) {
+        return Role.findOne({ where: { name: roleName } });
+    }
+
+    return null;
+};
+
+//  Valida si un moderator puede administrar al usuario objetivo.
+const moderatorCanManageTarget = (moderator, targetUser) => {
+    if (!hasRole(moderator, 'Moderator')) return false;
+    if (!targetUser.agencyId || !moderator.agencyId) return false;
+    if (Number(moderator.agencyId) !== Number(targetUser.agencyId)) return false;
+    return hasRole(targetUser, 'Agent') || hasRole(targetUser, 'Client');
+};
+
+// Lista usuarios según permisos del usuario autenticado.
+const getUsers = async (req, res) => {
     try {
-        const { name, lastName, email, rut, password, role, address, phone } = req.body;
+        const includeInactive = req.query.includeInactive === 'true';
+        const where = includeInactive ? {} : { isActive: true };
 
-        if (!name || !lastName || !email || !rut || !password || !role) {
+        if (hasRole(req.user, 'Moderator')) {
+            where.agencyId = req.user.agencyId;
+        }
+
+        const users = await User.findAll({
+            where,
+            include: userInclude,
+            order: [['id', 'ASC']]
+        });
+
+        return res.status(200).json({
+            message: 'Usuarios obtenidos correctamente',
+            users
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: 'Error al obtener usuarios',
+            detail: error.message
+        });
+    }
+};
+
+// Obtiene detalle de un usuario respetando rol y propiedad del recurso.
+const getUserById = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const targetUser = await User.findByPk(id, { include: userInclude });
+
+        if (!targetUser) {
+            return res.status(404).json({
+                message: 'Usuario no encontrado'
+            });
+        }
+
+        const isOwner = Number(req.user.id) === Number(targetUser.id);
+        const isAdmin = hasRole(req.user, 'Admin');
+        const isModeratorAllowed = moderatorCanManageTarget(req.user, targetUser);
+
+        if (!isOwner && !isAdmin && !isModeratorAllowed) {
+            return res.status(403).json({
+                message: 'No tienes permisos para ver este usuario'
+            });
+        }
+
+        return res.status(200).json({
+            message: 'Usuario obtenido correctamente',
+            user: targetUser
+        });
+    } catch (error) {
+        return res.status(500).json({
+            message: 'Error al obtener usuario',
+            detail: error.message
+        });
+    }
+};
+
+// Crea usuarios administrativos o agentes según permisos del creador.
+const createUser = async (req, res) => {
+    try {
+        const {
+            name,
+            lastName,
+            email,
+            rut,
+            password,
+            roleId,
+            roleName,
+            agencyId,
+            address,
+            phone
+        } = req.body;
+
+        if (!name || !lastName || !email || !rut || !password || (!roleId && !roleName)) {
             return res.status(400).json({
-                message: 'All fields are required'
+                message: 'Debes enviar name, lastName, email, rut, password y rol'
             });
         }
 
         if (!validateRut(rut)) {
             return res.status(400).json({
-                message: 'Invalid RUT'
+                message: 'RUT inválido'
             });
         }
 
-        const roleExists = await Role.findByPk(role);
-        if (!roleExists) {
+        if (password.length < 8) {
             return res.status(400).json({
-                message: 'Role does not exist'
+                message: 'La contraseña debe tener al menos 8 caracteres'
             });
         }
 
@@ -36,211 +143,241 @@ const createUser = async (req = request, res = response) => {
         });
 
         if (existingUser) {
-            return res.status(400).json({
-                message: 'Email or RUT already registered'
+            return res.status(409).json({
+                message: 'Ya existe un usuario con ese email o RUT'
             });
         }
 
-        const salt = bcryptjs.genSaltSync(10);
-        const hashedPassword = bcryptjs.hashSync(password, salt);
+        const targetRole = await resolveTargetRole(roleId, roleName);
 
-        const user = await User.create({
+        if (!targetRole) {
+            return res.status(400).json({
+                message: 'Rol no válido'
+            });
+        }
+
+        let resolvedAgencyId = agencyId || null;
+
+        if (hasRole(req.user, 'Moderator')) {
+            if (targetRole.name !== 'Agent') {
+                return res.status(403).json({
+                    message: 'Un moderador solo puede crear usuarios con rol Agent'
+                });
+            }
+            resolvedAgencyId = req.user.agencyId;
+        }
+
+        if (['Agent', 'Moderator'].includes(targetRole.name) && !resolvedAgencyId) {
+            return res.status(400).json({
+                message: 'Los roles Agent y Moderator requieren agencyId'
+            });
+        }
+
+        if (resolvedAgencyId) {
+            const agency = await Agency.findByPk(resolvedAgencyId);
+            if (!agency || !agency.isActive) {
+                return res.status(404).json({
+                    message: 'La agencia asociada no existe o está inactiva'
+                });
+            }
+        }
+
+        const encryptedPassword = bcryptjs.hashSync(password, bcryptjs.genSaltSync(10));
+
+        const createdUser = await User.create({
             name,
             lastName,
             email,
             rut,
-            password: hashedPassword,
-            roleId: role,
+            password: encryptedPassword,
+            roleId: targetRole.id,
+            agencyId: resolvedAgencyId,
             address,
             phone
         });
 
-        const createdUser = await User.findByPk(user.id, {
-            include: [
-                {
-                    model: Role,
-                    as: 'role',
-                    attributes: ['id', 'name']
-                }
-            ]
-        });
+        const user = await User.findByPk(createdUser.id, { include: userInclude });
 
         return res.status(201).json({
-            message: 'User created successfully',
-            user: createdUser
-        });
-    } catch (error) {
-        console.error(error);
-        return res.status(500).json({
-            message: 'An error occurred while creating the user'
-        });
-    }
-};
-
-const getUsers = async (req = request, res = response) => {
-    try {
-        const users = await User.findAll({
-            include: [
-                {
-                    model: Role,
-                    as: 'role',
-                    attributes: ['id', 'name']
-                }
-            ],
-            order: [['id', 'ASC']]
-        });
-
-        return res.status(200).json({
-            message: 'Users retrieved successfully',
-            users
-        });
-    } catch (error) {
-        console.error(error);
-        return res.status(500).json({
-            message: 'An error occurred while retrieving users'
-        });
-    }
-};
-
-const getUserById = async (req = request, res = response) => {
-    try {
-        const { id } = req.params;
-
-        const user = await User.findByPk(id, {
-            include: [
-                {
-                    model: Role,
-                    as: 'role',
-                    attributes: ['id', 'name']
-                }
-            ]
-        });
-
-        if (!user) {
-            return res.status(404).json({
-                message: 'User not found'
-            });
-        }
-
-        return res.status(200).json({
-            message: 'User retrieved successfully',
+            message: 'Usuario creado correctamente',
             user
         });
     } catch (error) {
-        console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while retrieving the user'
+            message: 'Error al crear usuario',
+            detail: error.message
         });
     }
 };
 
-const updateUser = async (req = request, res = response) => {
+// Actualiza datos de usuario con reglas de edición por rol.
+const updateUser = async (req, res) => {
     try {
         const { id } = req.params;
-        const { password, rut, email, role, ...data } = req.body;
+        const targetUser = await User.findByPk(id, { include: userInclude });
 
-        const user = await User.findByPk(id);
-
-        if (!user) {
+        if (!targetUser) {
             return res.status(404).json({
-                message: 'User not found'
+                message: 'Usuario no encontrado'
             });
         }
 
-        if (rut && !validateRut(rut)) {
+        const isAdmin = hasRole(req.user, 'Admin');
+        const isOwner = Number(req.user.id) === Number(targetUser.id);
+        const isModeratorAllowed = moderatorCanManageTarget(req.user, targetUser);
+
+        if (!isAdmin && !isOwner && !isModeratorAllowed) {
+            return res.status(403).json({
+                message: 'No tienes permisos para editar este usuario'
+            });
+        }
+
+        const updates = { ...req.body };
+        delete updates.id;
+        delete updates.deletedAt;
+
+        if (updates.password) {
+            if (updates.password.length < 8) {
+                return res.status(400).json({
+                    message: 'La contraseña debe tener al menos 8 caracteres'
+                });
+            }
+            updates.password = bcryptjs.hashSync(updates.password, bcryptjs.genSaltSync(10));
+        }
+
+        if (updates.rut && !validateRut(updates.rut)) {
             return res.status(400).json({
-                message: 'Invalid RUT'
+                message: 'RUT inválido'
             });
         }
 
-        if (email || rut) {
-            const duplicateUser = await User.findOne({
+        if (updates.email || updates.rut) {
+            const duplicate = await User.findOne({
                 where: {
                     id: { [Op.ne]: id },
                     [Op.or]: [
-                        ...(email ? [{ email }] : []),
-                        ...(rut ? [{ rut }] : [])
+                        ...(updates.email ? [{ email: updates.email }] : []),
+                        ...(updates.rut ? [{ rut: updates.rut }] : [])
                     ]
                 }
             });
 
-            if (duplicateUser) {
-                return res.status(400).json({
-                    message: 'Email or RUT already registered'
+            if (duplicate) {
+                return res.status(409).json({
+                    message: 'Email o RUT ya están siendo utilizados por otro usuario'
                 });
             }
         }
 
-        if (role) {
-            const roleExists = await Role.findByPk(role);
-            if (!roleExists) {
-                return res.status(400).json({
-                    message: 'Role does not exist'
+        if (updates.roleId || updates.roleName || updates.agencyId) {
+            if (!isAdmin && !isModeratorAllowed) {
+                return res.status(403).json({
+                    message: 'No puedes modificar rol o agencia de este usuario'
                 });
             }
-            data.roleId = role;
-        }
 
-        if (password) {
-            const salt = bcryptjs.genSaltSync(10);
-            data.password = bcryptjs.hashSync(password, salt);
-        }
-
-        if (rut) data.rut = rut;
-        if (email) data.email = email;
-
-        await user.update(data);
-
-        const updatedUser = await User.findByPk(id, {
-            include: [
-                {
-                    model: Role,
-                    as: 'role',
-                    attributes: ['id', 'name']
+            if (updates.roleId || updates.roleName) {
+                const role = await resolveTargetRole(updates.roleId, updates.roleName);
+                if (!role) {
+                    return res.status(400).json({ message: 'Rol no válido' });
                 }
-            ]
-        });
+
+                if (hasRole(req.user, 'Moderator') && role.name !== 'Agent') {
+                    return res.status(403).json({
+                        message: 'Moderator solo puede asignar rol Agent'
+                    });
+                }
+
+                updates.roleId = role.id;
+                delete updates.roleName;
+            }
+
+            if (updates.agencyId) {
+                const agency = await Agency.findByPk(updates.agencyId);
+                if (!agency || !agency.isActive) {
+                    return res.status(404).json({
+                        message: 'La agencia indicada no existe o está inactiva'
+                    });
+                }
+
+                if (hasRole(req.user, 'Moderator') && Number(updates.agencyId) !== Number(req.user.agencyId)) {
+                    return res.status(403).json({
+                        message: 'Moderator solo puede asignar usuarios a su propia agencia'
+                    });
+                }
+            }
+        }
+
+        if (isOwner && !isAdmin) {
+            delete updates.roleId;
+            delete updates.roleName;
+            delete updates.agencyId;
+            delete updates.isActive;
+        }
+
+        await targetUser.update(updates);
+
+        const user = await User.findByPk(id, { include: userInclude });
 
         return res.status(200).json({
-            message: 'User updated successfully',
-            user: updatedUser
+            message: 'Usuario actualizado correctamente',
+            user
         });
     } catch (error) {
-        console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while updating the user'
+            message: 'Error al actualizar usuario',
+            detail: error.message
         });
     }
 };
 
-const deleteUser = async (req = request, res = response) => {
+// Desactiva usuario usando eliminación lógica.
+const deactivateUser = async (req, res) => {
     try {
         const { id } = req.params;
-        const user = await User.findByPk(id);
+        const targetUser = await User.findByPk(id, { include: userInclude });
 
-        if (!user) {
+        if (!targetUser) {
             return res.status(404).json({
-                message: 'User not found'
+                message: 'Usuario no encontrado'
             });
         }
 
-        await user.destroy();
+        const isAdmin = hasRole(req.user, 'Admin');
+        const isModeratorAllowed = moderatorCanManageTarget(req.user, targetUser);
+
+        if (!isAdmin && !isModeratorAllowed) {
+            return res.status(403).json({
+                message: 'No tienes permisos para desactivar este usuario'
+            });
+        }
+
+        if (!targetUser.isActive) {
+            return res.status(400).json({
+                message: 'El usuario ya se encuentra desactivado'
+            });
+        }
+
+        await targetUser.update({
+            isActive: false,
+            deletedAt: new Date()
+        });
 
         return res.status(200).json({
-            message: 'User deleted successfully'
+            message: 'Usuario desactivado correctamente'
         });
     } catch (error) {
-        console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while deleting the user'
+            message: 'Error al desactivar usuario',
+            detail: error.message
         });
     }
 };
 
 module.exports = {
-    createUser,
     getUsers,
     getUserById,
+    createUser,
     updateUser,
-    deleteUser
+    deactivateUser
 };

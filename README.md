@@ -1,90 +1,150 @@
-# Portal Inmobiliario
+# Portal Inmobiliario - Control 2
 
-## Información Personal
-[Completar con su nombre] [Completar con su Rut]
+Backend REST para una plataforma inmobiliaria con autenticación JWT, autorización por roles, validaciones de negocio y base de datos SQLite.
 
-## Descripción
-Completar con la información correspondiente.
+## Tecnologías utilizadas
 
-## Pasos a seguir
+- Node.js
+- Express.js
+- Sequelize
+- SQLite
+- JWT (`jsonwebtoken`)
+- `bcryptjs`
+- `dotenv`
+- `cors`
+- `morgan`
+- `express-validator`
 
-* Crear la carpeta inicial del proyecto.
-* Inicializar un proyecto de node:
-    ```
-        npm init
-    ```
-* Añadir un archivo llamado .env para subir nuestra información de desarrollo. Debe contener la información básica:
-    ```
-        NODE_ENV=development
-        DB_NAME=(Nombre de la base de datos)
-        JWT_SCRET=(realizar este comando en la consola y pegar el resultado:
-        node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-        )
-        PORT=(Puerto a elección normalmente utilizado el 8080)
-    ```
-* Crear un archivo .gitignore para escribir los elementos que no serán subidos a github. (Carpeta node_modules, bases de datos, .env, etc).
-* Crear un archivo .sequelizerc Para inicializar Sqlite y copiar la información:
-    ```
-        const path = require('path')
+## Requisitos previos
 
-        module.exports = {
-            'config': path.resolve('./src/config', 'config.js'),
-            'models-path': path.resolve('./src/models'),
-            'migrations-path': path.resolve('./src/database/migrations'),
-            'seeders-path': path.resolve('./src/database/seeders')
-        }
-    ```
-* Crear una carpeta inicial dentro de nuestro proyecto llamada src
+- Node.js 18+ (recomendado 20+)
+- npm
 
-* Correr el comando para crear config, models, migrations and seeders a modo de ORM:
-    ```
-        npx sequelize init
-    ```
-* Para instalar las librerias
-    ```
-        npm install (Librerias necesarias)
-    ```
-* Para crear una migración
-    ```
-        npx sequelize-cli migration:generate --name <nombre creacion de tabla ej: <create-user>
-    ```
-* Los scripts están dentro del archivo package.json:
-   ```
-    "main": "./src/app.js",
-    "scripts": {
-        "dev": "nodemon",
-        "db:migrate:up": "npx sequelize-cli db:migrate",
-        "db:migrate:down": "npx sequelize-cli db:migrate:undo"
-    }
-  ```
-* Para correr el proyecto
-    ```
-        npm run dev
-    ```
+## Configuración del proyecto
 
-## Dependencias o Liberías a instalar
+1. Instalar dependencias:
 
-Describir las liberias que se utilizarán.
-
-## Dependencia de desarrollo
-
+```bash
+npm install
 ```
-    npm install --save-dev morgan
+
+2. Crear el archivo `.env` usando como base `.env.example`.
+
+Contenido mínimo sugerido:
+
+
+
+Ejemplo de env
+Entorno backend Control 2
+NODE_ENV=development
+PORT=8080
+DB_NAME=portal_inmobiliario_control2
+JWT_SECRET=cambia_este_valor_por_un_token_seguro
+
+# Seed de administrador inicial (opcional, tienen valores por defecto)
+ADMIN_NAME=Administrador
+ADMIN_LAST_NAME=Sistema
+ADMIN_EMAIL=admin@control2.cl
+ADMIN_RUT=11111111-1
+ADMIN_PASSWORD=Admin1234!
 ```
+
+3. Levantar el backend:
+
+```bash
+npm run dev
+```
+
+El servidor quedará disponible en:
+
+`http://localhost:8080`
+
+## Scripts
+
+- `npm run dev`: inicia en modo desarrollo con nodemon.
+- `npm run start`: inicia con node.
+- `npm run db:migrate:up`: ejecuta migraciones con sequelize-cli.
+- `npm run db:migrate:down`: revierte la última migración.
+- `npm run db:seed`: ejecuta seeders con sequelize-cli.
+
+## Seed automático incluido
+
+Al iniciar el backend se cargan automáticamente:
+
+- Roles: `Admin`, `Moderator`, `Client`, `Agent`.
+- Tipos de propiedad: `House`, `Apartment`, `Office`, `Commercial`, `Other`.
+- Usuario administrador inicial (si no existe).
+
+## Roles y permisos (resumen)
+
+- `Admin`: control global de usuarios, agencias, propiedades y consultas.
+- `Moderator`: administra recursos de su propia agencia.
+- `Agent`: gestiona solo sus propiedades y consultas asociadas.
+- `Client`: registro/login, favoritos y consultas de propiedades.
+
+## Endpoints principales
+
+### Auth
+
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+
+### Users
+
+- `GET /api/users`
+- `POST /api/users`
+- `GET /api/users/:id`
+- `PATCH /api/users/:id`
+- `PATCH /api/users/:id/deactivate`
+
+### Agencies
+
+- `POST /api/agencies`
+- `GET /api/agencies`
+- `GET /api/agencies/:id`
+- `PATCH /api/agencies/:id`
+- `PATCH /api/agencies/:id/deactivate`
+
+### Properties
+
+- `POST /api/properties`
+- `GET /api/properties`
+- `GET /api/properties/:id`
+- `PATCH /api/properties/:id`
+- `PATCH /api/properties/:id/deactivate`
+
+### Favorites
+
+- `POST /api/favorites`
+- `GET /api/favorites`
+- `DELETE /api/favorites/:id`
+
+### Consultations
+
+- `POST /api/consultations`
+- `GET /api/consultations`
+- `GET /api/consultations/:id`
+- `PATCH /api/consultations/:id/reply`
+- `PATCH /api/consultations/:id/status`
 
 ## Postman
 
-Describir las pruebas realziadas y dejar el archivo .json.
+Se incluye colección lista para importar en:
 
-## Endpoints
+`documents/control2_postman_collection.json`
 
-Cuales son los endpoints y la ruta específica a la cual dirigirse.
+Pasos recomendados:
 
-## Credits
+1. Importar colección.
+2. Ejecutar `Login Admin` y guardar token en variable `adminToken`.
+3. Crear agencia y agente.
+4. Ejecutar `Login Agent` y guardar token en `agentToken`.
+5. Registrar cliente y guardar token en `clientToken`.
+6. Probar flujo de propiedad, favoritos y consultas.
 
-[José Benítez Rojas](https://github.com/zeosjb), [Departamento de Ingeniería de Sistemas y Computación](http://www.disc.ucn.cl), [Universidad Católica del Norte](http://wwww.ucn.cl),
-  Antofagasta, Chile.
+## Notas de validación
 
-## License
-
-<a href="https://creativecommons.org">Cátedra 1</a> © 2025 by <a href="https://creativecommons.org">José Benítez Rojas</a> is licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a><img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/nc.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;">
+- Contraseñas se almacenan hasheadas.
+- El backend no retorna contraseñas en respuestas.
+- Se aplican validaciones de email, RUT, estado, existencia de relaciones y permisos.
+- Se usa eliminación lógica (`isActive`, `deletedAt`) en entidades principales.

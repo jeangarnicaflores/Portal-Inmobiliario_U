@@ -1,9 +1,14 @@
-const { Sequelize } = require('sequelize')
+// empezamos para la corta N°2 y clases
+
+require('dotenv').config();
+const { Sequelize } = require('sequelize');
+
+const dbName = process.env.DB_NAME || 'portal_inmobiliario';
 
 const db = new Sequelize({
     dialect: 'sqlite',
     logging: false,
-    "storage": `${process.env.DB_NAME}.sqlite`,
-})
+    storage: `${dbName}.sqlite`
+});
 
-module.exports = db
+module.exports = db;

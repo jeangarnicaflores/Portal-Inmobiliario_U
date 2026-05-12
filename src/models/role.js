@@ -1,25 +1,30 @@
 const { DataTypes } = require('sequelize');
-const sequelize = require('../config/database');
 const db = require('../config/database');
 
-const Role = sequelize.define('Role', {
-    id: {
-        type: DataTypes.INTEGER,
-        primaryKey: true,
-        autoIncrement: true
+const Role = db.define(
+    'Role',
+    {
+        id: {
+            type: DataTypes.INTEGER,
+            primaryKey: true,
+            autoIncrement: true
+        },
+        name: {
+            type: DataTypes.STRING,
+            allowNull: false,
+            unique: true,
+            validate: {
+                isIn: [['Admin', 'Moderator', 'Client', 'Agent']]
+            }
+        }
     },
-    name: {
-        type: DataTypes.ENUM('Admin', 'Moderator', 'Client', 'Agent'),
-        allowNull: false,
-        unique: true
+    {
+        tableName: 'roles',
+        timestamps: true
     }
-}, {
-    sequelize: db,
-    modelName: 'Role',
-    tableName: 'roles',
-    timestamps: true
-});
+);
 
+// aca empezamos nosotros - Relación de rol a usuarios del sistema.
 Role.associate = (models) => {
     Role.hasMany(models.User, {
         foreignKey: 'roleId',
