@@ -72,6 +72,11 @@ const Property = sequelize.define('Property', {
         type: DataTypes.ENUM('pending', 'approved', 'rejected'),
         defaultValue: 'pending'
     },
+    isActive: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true
+    },
     operationType: {
         type: DataTypes.ENUM('sale', 'rental'),
         allowNull: false
@@ -177,6 +182,16 @@ Property.associate = (models) => {
     Property.belongsTo(models.User, {
         foreignKey: 'moderatorId',
         as: 'moderator'
+    });
+
+    Property.hasMany(models.Favorite, {
+        foreignKey: 'propertyId',
+        as: 'favorites'
+    });
+
+    Property.hasMany(models.Consultation, {
+        foreignKey: 'propertyId',
+        as: 'consultations'
     });
 };
 

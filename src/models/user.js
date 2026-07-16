@@ -73,6 +73,14 @@ const User = sequelize.define('User', {
             model: 'roles',
             key: 'id'
         }
+    },
+    agencyId: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        references: {
+            model: 'agencies',
+            key: 'id'
+        }
     }
 }, {
     sequelize: db,
@@ -87,6 +95,11 @@ User.associate = (models) => {
         as: 'role'
     });
 
+    User.belongsTo(models.Agency, {
+        foreignKey: 'agencyId',
+        as: 'agency'
+    });
+
     User.hasMany(models.Property, {
         foreignKey: 'agentId',
         as: 'propertiesPublished'
@@ -95,6 +108,21 @@ User.associate = (models) => {
     User.hasMany(models.Property, {
         foreignKey: 'moderatorId',
         as: 'moderatedProperties'
+    });
+
+    User.hasMany(models.Favorite, {
+        foreignKey: 'clientId',
+        as: 'favorites'
+    });
+
+    User.hasMany(models.Consultation, {
+        foreignKey: 'clientId',
+        as: 'consultations'
+    });
+
+    User.hasMany(models.Consultation, {
+        foreignKey: 'answeredById',
+        as: 'consultationResponses'
     });
 };
 

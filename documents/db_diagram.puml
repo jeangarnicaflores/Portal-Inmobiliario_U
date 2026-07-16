@@ -40,7 +40,7 @@ class Agency {
   address: STRING
   city: STRING
   region: STRING
-  isActive: STRING
+  isActive: BOOLEAN
   registrationDate: DATE
 }
 
@@ -53,7 +53,7 @@ class Property {
   description: TEXT
   price_clp: DECIMAL
   price_uf: DECIMAL
-  adress: STRING
+  address: STRING
   images: TEXT
   neighborhood: STRING
   county: STRING
@@ -65,8 +65,8 @@ class Property {
   bedrooms: INT
   furnished: BOOLEAN
   status: ENUM
+  isActive: BOOLEAN
   operationType: ENUM
-  publicationDate: DATE
   cubicles: INT
   privateBathrooms: INT
   hasReception: BOOLEAN
@@ -103,9 +103,25 @@ class Favorite {
 class Consultation {
   id: INT
   message: TEXT
+  response: TEXT
   status: ENUM
   clientId: INT
   propertyId: INT
+  answeredById: INT
+  answeredAt: DATE
+}
+
+class AccountDeletionRequest {
+  id: INT
+  email: STRING
+  rut: STRING
+  reason: TEXT
+  status: ENUM
+  requestedFrom: ENUM
+  requestedAt: DATE
+  processedAt: DATE
+  userId: INT
+  processedById: INT
 }
 
 ' ========================
@@ -130,5 +146,10 @@ Property "1" -- "0..*" Favorite
 ' Consultas
 User "1" -- "0..*" Consultation : client
 Property "1" -- "0..*" Consultation
+User "1" -- "0..*" Consultation : answers
+
+' Desregistro
+User "0..1" -- "0..*" AccountDeletionRequest : requests
+User "0..1" -- "0..*" AccountDeletionRequest : processes
 
 @enduml

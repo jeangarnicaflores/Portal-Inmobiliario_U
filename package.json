@@ -1,18 +1,19 @@
 {
   "name": "portal_inmobiliario",
   "version": "1.0.0",
-  "description": "Este es un portal inmobliario.",
+  "description": "Este es un portal inmobiliario.",
   "main": "./src/app.js",
   "scripts": {
-    "start": "node",
-    "dev": "nodemon",
+    "start": "node ./src/app.js",
+    "dev": "nodemon ./src/app.js",
     "migrate": "sequelize db:migrate",
     "undo": "sequelize db:migrate:undo",
-    "seed": "sequelize db:seed:all"
+    "seed": "sequelize db:seed:all",
+    "seed:demo": "node ./src/scripts/seedDemo.js"
   },
   "keywords": [
     "portal",
-    "inmboliario",
+    "inmobiliario",
     "express",
     "nodejs",
     "sqlite"

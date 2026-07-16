@@ -3,6 +3,7 @@ const { request, response } = require('express');
 const Property = require('../models/property');
 const Type = require('../models/type');
 const User = require('../models/user');
+const getUserRoleName = require('../utils/getUserRoleName');
 
 const propertyIncludes = [
     {
@@ -37,6 +38,8 @@ const createProperty = async (req = request, res = response) => {
             moderatorId,
             ...data
         } = req.body;
+        const roleName = await getUserRoleName(req.user);
+        const effectiveAgentId = roleName === 'Agent' ? req.user.id : agentId;
 
         if (
             !title?.trim() ||
@@ -47,7 +50,7 @@ const createProperty = async (req = request, res = response) => {
             !region?.trim() ||
             !operationType?.trim() ||
             !typeId ||
-            !agentId
+            !effectiveAgentId
         ) {
             return res.status(400).json({
                 message: 'Missing required property fields'
@@ -61,7 +64,7 @@ const createProperty = async (req = request, res = response) => {
             });
         }
 
-        const agent = await User.findByPk(agentId);
+        const agent = await User.findByPk(effectiveAgentId);
         if (!agent) {
             return res.status(400).json({
                 message: 'Agent does not exist'
@@ -86,7 +89,7 @@ const createProperty = async (req = request, res = response) => {
             region: region.trim(),
             operationType: operationType.trim(),
             typeId,
-            agentId,
+            agentId: effectiveAgentId,
             moderatorId,
             ...data
         });
@@ -110,6 +113,7 @@ const createProperty = async (req = request, res = response) => {
 const getProperties = async (req = request, res = response) => {
     try {
         const properties = await Property.findAll({
+            where: req.query.includeInactive === 'true' ? {} : { isActive: true },
             include: propertyIncludes,
             order: [['id', 'ASC']]
         });
@@ -134,7 +138,7 @@ const getPropertyById = async (req = request, res = response) => {
             include: propertyIncludes
         });
 
-        if (!property) {
+        if (!property || !property.isActive) {
             return res.status(404).json({
                 message: 'Property not found'
             });
@@ -156,12 +160,19 @@ const updateProperty = async (req = request, res = response) => {
     try {
         const { id } = req.params;
         const { typeId, agentId, moderatorId, ...data } = req.body;
+        const roleName = await getUserRoleName(req.user);
 
         const property = await Property.findByPk(id);
 
-        if (!property) {
+        if (!property || !property.isActive) {
             return res.status(404).json({
                 message: 'Property not found'
+            });
+        }
+
+        if (roleName === 'Agent' && Number(property.agentId) !== Number(req.user.id)) {
+            return res.status(403).json({
+                message: 'Access denied: property outside agent scope'
             });
         }
 
@@ -175,7 +186,7 @@ const updateProperty = async (req = request, res = response) => {
             data.typeId = typeId;
         }
 
-        if (agentId) {
+        if (agentId && roleName !== 'Agent') {
             const agent = await User.findByPk(agentId);
             if (!agent) {
                 return res.status(400).json({
@@ -185,7 +196,7 @@ const updateProperty = async (req = request, res = response) => {
             data.agentId = agentId;
         }
 
-        if (moderatorId) {
+        if (moderatorId && roleName !== 'Agent') {
             const moderator = await User.findByPk(moderatorId);
             if (!moderator) {
                 return res.status(400).json({
@@ -222,19 +233,27 @@ const updateProperty = async (req = request, res = response) => {
 const deleteProperty = async (req = request, res = response) => {
     try {
         const { id } = req.params;
+        const roleName = await getUserRoleName(req.user);
 
         const property = await Property.findByPk(id);
 
-        if (!property) {
+        if (!property || !property.isActive) {
             return res.status(404).json({
                 message: 'Property not found'
             });
         }
 
-        await property.destroy();
+        if (roleName === 'Agent' && Number(property.agentId) !== Number(req.user.id)) {
+            return res.status(403).json({
+                message: 'Access denied: property outside agent scope'
+            });
+        }
+
+        property.isActive = false;
+        await property.save();
 
         return res.status(200).json({
-            message: 'Property deleted successfully'
+            message: 'Property deactivated successfully'
         });
     } catch (error) {
         console.error(error);

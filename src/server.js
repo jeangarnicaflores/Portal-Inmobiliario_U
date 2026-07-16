@@ -1,10 +1,19 @@
 const express = require('express');
 const morgan = require('morgan');
 const cors = require('cors');
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const db = require('./config/database');
-const { User, Role, Type, Property } = require('./models/initModels');
+const {
+    Agency,
+    User,
+    Role,
+    Type,
+    Property,
+    Favorite,
+    Consultation,
+    AccountDeletionRequest
+} = require('./models/initModels');
 
 class Server {
     constructor() {
@@ -16,7 +25,11 @@ class Server {
             users: '/api/users',
             admin: '/api/admin',
             auth: '/api/auth',
-            properties: '/api/properties'
+            properties: '/api/properties',
+            agencies: '/api/agencies',
+            favorites: '/api/favorites',
+            consultations: '/api/consultations',
+            accountDeletionRequests: '/api/account-deletion-requests'
         };
 
         this.connectDB();
@@ -29,10 +42,16 @@ class Server {
             await db.authenticate();
             console.log('The database has connected successfully');
 
-            await Role.sync({ force: false });
-            await Type.sync({ force: false });
-            await User.sync({ force: false });
-            await Property.sync({ force: false });
+            const syncOptions = { force: false };
+
+            await Role.sync(syncOptions);
+            await Type.sync(syncOptions);
+            await Agency.sync(syncOptions);
+            await User.sync(syncOptions);
+            await Property.sync(syncOptions);
+            await Favorite.sync(syncOptions);
+            await Consultation.sync(syncOptions);
+            await AccountDeletionRequest.sync(syncOptions);
 
             await this.seedCatalogs();
 
@@ -64,8 +83,12 @@ class Server {
     routes() {
         this.app.use(this.paths.users, require('./routes/user.routes'));
         this.app.use(this.paths.admin, require('./routes/admin.routes'));
-        this.app.use(this.paths.auth, require('./routes/user.routes'));
+        this.app.use(this.paths.auth, require('./routes/auth.routes'));
         this.app.use(this.paths.properties, require('./routes/property.routes'));
+        this.app.use(this.paths.agencies, require('./routes/agency.routes'));
+        this.app.use(this.paths.favorites, require('./routes/favorite.routes'));
+        this.app.use(this.paths.consultations, require('./routes/consultation.routes'));
+        this.app.use(this.paths.accountDeletionRequests, require('./routes/accountDeletion.routes'));
     }
 
     listen() {

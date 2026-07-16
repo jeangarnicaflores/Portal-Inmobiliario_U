@@ -17,6 +17,6 @@ router.post('/', validateToken, verifyRole('Admin', 'Moderator', 'Agent'), creat
 router.get('/', getProperties);
 router.get('/:id', getPropertyById);
 router.put('/:id', validateToken, verifyRole('Admin', 'Moderator', 'Agent'), updateProperty);
-router.delete('/:id', validateToken, verifyRole('Admin', 'Moderator'), deleteProperty);
+router.delete('/:id', validateToken, verifyRole('Admin', 'Moderator', 'Agent'), deleteProperty);
 
 module.exports = router;
