@@ -1,6 +1,7 @@
 const express = require('express');
 const morgan = require('morgan');
 const cors = require('cors');
+const path = require('path');
 require('dotenv').config({ quiet: true });
 
 const db = require('./config/database');
@@ -34,6 +35,7 @@ class Server {
 
         this.connectDB();
         this.middlewares();
+        this.staticFiles();
         this.routes();
     }
 
@@ -78,6 +80,13 @@ class Server {
         this.app.use(express.json());
         this.app.use(morgan('dev'));
         this.app.use(cors());
+    }
+
+    staticFiles() {
+        this.app.use('/web', express.static(path.join(__dirname, '..', 'frontend', 'web')));
+        this.app.use('/shared', express.static(path.join(__dirname, '..', 'frontend', 'shared')));
+        this.app.get('/', (req, res) => res.redirect('/web/'));
+        this.app.get('/api/health', (req, res) => res.status(200).json({ status: 'ok' }));
     }
 
     routes() {

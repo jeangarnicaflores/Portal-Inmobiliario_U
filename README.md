@@ -1,90 +1,211 @@
 # Portal Inmobiliario
 
-## Información Personal
-[Completar con su nombre] [Completar con su Rut]
+Entrega de Control 3 con una aplicacion movil Expo para Cliente y Agente, una
+plataforma web para Administrador y Moderador, y una API REST compartida.
 
-## Descripción
-Completar con la información correspondiente.
+## Estudiante
 
-## Pasos a seguir
+- RUT: 208321870
 
-* Crear la carpeta inicial del proyecto.
-* Inicializar un proyecto de node:
-    ```
-        npm init
-    ```
-* Añadir un archivo llamado .env para subir nuestra información de desarrollo. Debe contener la información básica:
-    ```
-        NODE_ENV=development
-        DB_NAME=(Nombre de la base de datos)
-        JWT_SCRET=(realizar este comando en la consola y pegar el resultado:
-        node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-        )
-        PORT=(Puerto a elección normalmente utilizado el 8080)
-    ```
-* Crear un archivo .gitignore para escribir los elementos que no serán subidos a github. (Carpeta node_modules, bases de datos, .env, etc).
-* Crear un archivo .sequelizerc Para inicializar Sqlite y copiar la información:
-    ```
-        const path = require('path')
+## Tecnologias
 
-        module.exports = {
-            'config': path.resolve('./src/config', 'config.js'),
-            'models-path': path.resolve('./src/models'),
-            'migrations-path': path.resolve('./src/database/migrations'),
-            'seeders-path': path.resolve('./src/database/seeders')
-        }
-    ```
-* Crear una carpeta inicial dentro de nuestro proyecto llamada src
+- Mobile: Expo SDK 54, React Native y Secure Store.
+- Web: HTML, CSS y JavaScript.
+- Backend: Node.js, Express, Sequelize y SQLite.
+- Seguridad: JWT, bcrypt y autorizacion por roles.
 
-* Correr el comando para crear config, models, migrations and seeders a modo de ORM:
-    ```
-        npx sequelize init
-    ```
-* Para instalar las librerias
-    ```
-        npm install (Librerias necesarias)
-    ```
-* Para crear una migración
-    ```
-        npx sequelize-cli migration:generate --name <nombre creacion de tabla ej: <create-user>
-    ```
-* Los scripts están dentro del archivo package.json:
-   ```
-    "main": "./src/app.js",
-    "scripts": {
-        "dev": "nodemon",
-        "db:migrate:up": "npx sequelize-cli db:migrate",
-        "db:migrate:down": "npx sequelize-cli db:migrate:undo"
-    }
-  ```
-* Para correr el proyecto
-    ```
-        npm run dev
-    ```
+## Requisitos
 
-## Dependencias o Liberías a instalar
+- Node.js LTS.
+- npm.
+- Expo Go en el telefono, o un emulador Android/iOS.
 
-Describir las liberias que se utilizarán.
+## Instalacion inicial
 
-## Dependencia de desarrollo
+Desde la raiz del repositorio, en PowerShell:
 
-```
-    npm install --save-dev morgan
+```powershell
+cmd /c npm install
+cmd /c npm run mobile:install
+Copy-Item .env.example .env
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-## Postman
+Copiar el secreto generado y reemplazar `JWT_SECRET` dentro de `.env`. Luego
+crear los usuarios y datos de demostracion:
 
-Describir las pruebas realziadas y dejar el archivo .json.
+```powershell
+cmd /c npm run seed:demo
+```
 
-## Endpoints
+## Correr todo
 
-Cuales son los endpoints y la ruta específica a la cual dirigirse.
+Un solo comando abre el backend/web y el servidor de desarrollo de Expo:
 
-## Credits
+```powershell
+cmd /c npm run dev:all
+```
 
-[José Benítez Rojas](https://github.com/zeosjb), [Departamento de Ingeniería de Sistemas y Computación](http://www.disc.ucn.cl), [Universidad Católica del Norte](http://wwww.ucn.cl),
-  Antofagasta, Chile.
+Servicios iniciados:
 
-## License
+| Servicio | Direccion |
+| --- | --- |
+| Web y API | `http://localhost:5000` |
+| Plataforma web | `http://localhost:5000/web/` |
+| Estado de API | `http://localhost:5000/api/health` |
+| Expo/Metro | `http://localhost:8081` aproximadamente |
 
-<a href="https://creativecommons.org">Cátedra 1</a> © 2025 by <a href="https://creativecommons.org">José Benítez Rojas</a> is licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a><img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/nc.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;">
+Expo usa un segundo puerto solamente mientras se desarrolla. La aplicacion
+instalada no abre ese puerto; consume la API del puerto `5000`.
+
+## Correr por separado
+
+Terminal 1, backend y web:
+
+```powershell
+cmd /c npm run dev
+```
+
+Terminal 2, aplicacion Expo:
+
+```powershell
+cmd /c npm run mobile
+```
+
+Tambien se puede iniciar Expo desde su carpeta:
+
+```powershell
+cd frontend/mobile
+cmd /c npm start
+```
+
+## Conexion desde Expo
+
+La pantalla de login permite cambiar `Servidor API`.
+
+- Emulador Android: `http://10.0.2.2:5000`.
+- Simulador iOS: `http://localhost:5000`.
+- Telefono con Expo Go: `http://IP_DEL_PC:5000`.
+
+El telefono y el computador deben estar en la misma red. Para consultar la IP
+IPv4 del computador en Windows:
+
+```powershell
+ipconfig
+```
+
+Luego se escanea con Expo Go el codigo QR mostrado por `npm run mobile`.
+
+## Usuarios de prueba
+
+Todos usan la contrasena `Portal1234`.
+
+| Rol | Email | Interfaz |
+| --- | --- | --- |
+| Admin | `admin@portal.cl` | Web `/web/` |
+| Moderator | `moderador@portal.cl` | Web `/web/` |
+| Agent | `agente@portal.cl` | Aplicacion Expo |
+| Client | `cliente@portal.cl` | Aplicacion Expo |
+
+## Funcionalidades de Control 3
+
+Aplicacion móvil:
+
+- Cliente: registro, login, propiedades, filtros, detalle, favoritos, consultas,
+  perfil y desregistro.
+- Agente: login, propiedades propias, crear, editar, desactivar, revisar y
+  responder consultas, perfil y desregistro.
+- La sesion se almacena con `expo-secure-store`.
+- Admin y Moderator no pueden ingresar a la aplicacion movil.
+
+Plataforma web:
+
+- Landing, privacidad y solicitud publica de eliminacion.
+- Panel de Administrador para usuarios, agencias, moderadores y supervision.
+- Panel de Moderador para agencias, propiedades y consultas.
+- Client y Agent no pueden ingresar al panel web.
+
+## Estructura
+
+```text
+frontend/
+|-- mobile/                  # Proyecto Expo / React Native
+|   |-- assets/
+|   |-- src/api/
+|   |-- src/components/
+|   |-- src/context/
+|   |-- src/navigation/
+|   `-- src/screens/
+|-- web/                     # Plataforma web normal
+`-- shared/                  # Cliente HTTP exclusivo de la web
+
+src/
+|-- config/
+|-- controllers/
+|-- middlewares/
+|-- models/
+|-- routes/
+|-- scripts/
+|-- utils/
+|-- app.js
+`-- server.js
+```
+
+## Variables de entorno backend
+
+```env
+NODE_ENV=development
+PORT=5000
+DB_NAME=portal_inmobiliario
+JWT_SECRET=replace_this_with_a_secure_32_byte_hex_secret
+```
+
+La app Expo permite definir la URL desde el login. Opcionalmente se puede crear
+`frontend/mobile/.env` desde su ejemplo:
+
+```env
+EXPO_PUBLIC_API_URL=http://10.0.2.2:5000
+```
+
+## Endpoints principales
+
+```text
+POST   /api/auth/register
+POST   /api/auth/login
+
+GET    /api/properties
+GET    /api/properties/:id
+POST   /api/properties
+PUT    /api/properties/:id
+DELETE /api/properties/:id
+
+GET    /api/favorites
+POST   /api/favorites
+DELETE /api/favorites/:propertyId
+
+GET    /api/consultations
+POST   /api/consultations
+PATCH  /api/consultations/:id/respond
+PATCH  /api/consultations/:id/status
+
+PATCH  /api/users/me/deactivate
+POST   /api/account-deletion-requests
+GET    /api/account-deletion-requests
+PATCH  /api/account-deletion-requests/:id
+```
+
+## Pruebas rapidas
+
+Con el servidor corriendo:
+
+```powershell
+Invoke-WebRequest -Uri http://localhost:5000/api/health
+Invoke-WebRequest -Uri http://localhost:5000/api/properties
+cmd /c npm run mobile:doctor
+```
+
+## Documentacion
+
+- [Arquitectura de Control 3](documents/control-3-architecture.md)
+- [Diagrama de arquitectura](documents/architecture_diagram.puml)
+- [Diagrama de base de datos](documents/db_diagram.puml)
