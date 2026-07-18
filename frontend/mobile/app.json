@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Portal Inmobiliario",
+    "slug": "portal-inmobiliario",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#f7f6f2"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "cl.portal.inmobiliario"
+    },
+    "android": {
+      "package": "cl.portal.inmobiliario",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#f7f6f2"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
