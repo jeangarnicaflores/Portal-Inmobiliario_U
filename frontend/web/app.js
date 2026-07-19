@@ -51,13 +51,41 @@ const renderHome = () => {
 
 const renderPrivacy = () => {
     app.innerHTML = `
-        <section class="section stack">
-            <h2>Politica de privacidad</h2>
-            <div class="panel stack">
-                <p>El portal recopila datos de identificacion, contacto, credenciales protegidas y registros asociados a propiedades, favoritos y consultas.</p>
-                <p>La informacion se usa para autenticar usuarios, gestionar publicaciones, responder consultas y mantener trazabilidad de acciones relevantes.</p>
-                <p>Las contrasenas se almacenan con hash y las rutas privadas se protegen con token. Los usuarios pueden solicitar desregistro desde la app movil o esta pagina web.</p>
-                <p>Algunos registros pueden conservarse desactivados por razones tecnicas, seguridad o auditoria, sin permitir acceso operativo a la cuenta eliminada.</p>
+        <section class="section public-section privacy-section">
+            <header class="public-heading">
+                <span class="page-meta">&Uacute;ltima actualizaci&oacute;n: julio de 2026</span>
+                <h1>Pol&iacute;tica de privacidad</h1>
+                <p>C&oacute;mo recopilamos, usamos y protegemos tus datos dentro del portal.</p>
+            </header>
+            <div class="privacy-list">
+                <article class="privacy-item">
+                    <span class="info-index" aria-hidden="true">01</span>
+                    <div>
+                        <h3>Qu&eacute; datos recopilamos</h3>
+                        <p>Datos de identificaci&oacute;n y contacto, junto con registros asociados a propiedades, favoritos y consultas.</p>
+                    </div>
+                </article>
+                <article class="privacy-item">
+                    <span class="info-index" aria-hidden="true">02</span>
+                    <div>
+                        <h3>Para qu&eacute; los usamos</h3>
+                        <p>Autenticar usuarios, gestionar publicaciones, responder consultas y mantener la trazabilidad de acciones relevantes.</p>
+                    </div>
+                </article>
+                <article class="privacy-item">
+                    <span class="info-index" aria-hidden="true">03</span>
+                    <div>
+                        <h3>C&oacute;mo los protegemos</h3>
+                        <p>Aplicamos controles de acceso y medidas de seguridad para impedir el uso no autorizado de la informaci&oacute;n.</p>
+                    </div>
+                </article>
+                <article class="privacy-item warning-item">
+                    <span class="info-index" aria-hidden="true">04</span>
+                    <div>
+                        <h3>Retenci&oacute;n de registros</h3>
+                        <p>Algunos registros pueden conservarse desactivados por razones t&eacute;cnicas, de seguridad o auditor&iacute;a, sin permitir acceso operativo a una cuenta eliminada.</p>
+                    </div>
+                </article>
             </div>
         </section>
     `;
@@ -65,47 +93,59 @@ const renderPrivacy = () => {
 
 const renderDeleteAccount = () => {
     app.innerHTML = `
-        <section class="section stack">
-            <h2>Solicitud de eliminacion de cuenta</h2>
-            <form id="deleteAccountForm" class="panel stack">
-                <div class="form-grid">
-                    <div class="field">
-                        <label>Email</label>
-                        <input name="email" type="email" required>
-                    </div>
-                    <div class="field">
-                        <label>RUT opcional</label>
-                        <input name="rut">
-                    </div>
+        <section class="section public-section delete-section">
+            <header class="public-heading">
+                <span class="page-meta">Administraci&oacute;n de cuenta</span>
+                <h1>Solicitud de eliminaci&oacute;n de cuenta</h1>
+                <p>Env&iacute;a tu solicitud y un administrador revisar&aacute; los antecedentes antes de procesarla.</p>
+            </header>
+            <div class="request-warning">
+                <strong>Importante</strong>
+                <span>La solicitud no elimina tu cuenta inmediatamente. Una vez completada, la eliminaci&oacute;n no podr&aacute; revertirse.</span>
+            </div>
+            <form id="deleteAccountForm" class="panel public-panel public-form stack">
+                <div class="field">
+                    <label>Email</label>
+                    <input name="email" type="email" placeholder="nombre@correo.com" autocomplete="email" required>
                 </div>
                 <div class="field">
-                    <label>Motivo opcional</label>
-                    <textarea name="reason"></textarea>
+                    <label>RUT <span class="optional">(opcional)</span></label>
+                    <input name="rut" placeholder="12.345.678-9">
                 </div>
+                <div class="field">
+                    <label>Motivo <span class="optional">(opcional)</span></label>
+                    <textarea name="reason" placeholder="Cu&eacute;ntanos por qu&eacute; quieres eliminar tu cuenta"></textarea>
+                </div>
+                <label class="confirmation">
+                    <input name="confirmed" type="checkbox" required>
+                    <span>Entiendo que una eliminaci&oacute;n completada no se puede deshacer.</span>
+                </label>
                 <input name="requestedFrom" type="hidden" value="web">
-                <button class="primary" type="submit">Enviar solicitud</button>
+                <button class="danger full-action" type="submit">Enviar solicitud</button>
             </form>
         </section>
     `;
 };
 
 const loginTemplate = () => `
-    <section class="section">
-        <form id="loginForm" class="panel stack">
-            <h2>Ingreso web</h2>
-            <p class="muted">Solo Admin y Moderador deben acceder a este panel.</p>
-            <div class="form-grid">
-                <div class="field">
-                    <label>Email</label>
-                    <input name="email" type="email" required>
-                </div>
-                <div class="field">
-                    <label>Contrasena</label>
-                    <input name="password" type="password" required>
-                </div>
+    <section class="section public-section login-section">
+        <header class="login-heading">
+            <span class="access-label">Acceso restringido</span>
+            <h1>Ingreso web</h1>
+            <p>Solo administradores y moderadores</p>
+        </header>
+        <form id="loginForm" class="panel public-panel login-panel stack">
+            <div class="field">
+                <label>Email</label>
+                <input name="email" type="email" placeholder="nombre@correo.com" autocomplete="email" required>
             </div>
-            <button class="primary" type="submit">Iniciar sesion</button>
+            <div class="field">
+                <label>Contrase&ntilde;a</label>
+                <input name="password" type="password" placeholder="Ingresa tu contrase&ntilde;a" autocomplete="current-password" required>
+            </div>
+            <button class="primary full-action" type="submit">Iniciar sesi&oacute;n</button>
         </form>
+        <p class="security-note">Conexi&oacute;n protegida</p>
     </section>
 `;
 
@@ -296,7 +336,7 @@ const renderDashboard = async () => {
             <section class="section">
                 <div class="panel stack">
                     <h2>Rol no permitido</h2>
-                    <p class="muted">La plataforma web es exclusiva para Admin y Moderador. Cliente y Agente deben usar la aplicacion Expo.</p>
+                    <p class="muted">La plataforma web es exclusiva para administradores y moderadores. Clientes y agentes deben usar la aplicaci&oacute;n m&oacute;vil.</p>
                 </div>
             </section>
         `;
@@ -341,8 +381,11 @@ const renderDashboard = async () => {
 
 const render = async () => {
     const currentPage = page();
+    const usesPublicShell = ['privacy', 'delete-account'].includes(currentPage)
+        || (currentPage === 'dashboard' && !state.session);
 
     document.body.classList.toggle('home-page', currentPage === 'home');
+    document.body.classList.toggle('public-page', usesPublicShell);
     document.querySelectorAll('.site-nav a').forEach((link) => {
         link.classList.toggle('active', link.getAttribute('href') === `#${currentPage}`);
     });
