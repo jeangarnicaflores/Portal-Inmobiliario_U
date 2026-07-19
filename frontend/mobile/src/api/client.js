@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 const fallbackBaseUrl = Platform.select({
@@ -5,7 +6,21 @@ const fallbackBaseUrl = Platform.select({
   default: 'http://localhost:5000'
 });
 
-export const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL || fallbackBaseUrl;
+const expoHostUri = Constants.expoConfig?.hostUri
+  || Constants.expoGoConfig?.debuggerHost
+  || Constants.manifest?.debuggerHost;
+
+const expoHost = String(expoHostUri || '')
+  .replace(/^https?:\/\//, '')
+  .split(':')[0];
+
+const detectedLanUrl = expoHost && !['localhost', '127.0.0.1'].includes(expoHost)
+  ? `http://${expoHost}:5000`
+  : null;
+
+export const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL
+  || detectedLanUrl
+  || fallbackBaseUrl;
 
 export const normalizeBaseUrl = (value) => String(value || '').trim().replace(/\/$/, '');
 

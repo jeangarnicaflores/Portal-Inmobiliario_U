@@ -54,10 +54,15 @@ export default function AuthScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.flex}
       >
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.content}
+        >
           <View style={styles.brandBlock}>
             <View style={styles.mark}><Text style={styles.markText}>PI</Text></View>
             <Text style={styles.title}>Portal Inmobiliario</Text>
@@ -74,6 +79,18 @@ export default function AuthScreen() {
           />
 
           <View style={styles.form}>
+            <View style={styles.serverBlock}>
+              <TextField
+                label="Servidor API"
+                value={serverUrl}
+                onChangeText={setServerUrl}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                selectTextOnFocus
+              />
+            </View>
+
             {mode === 'login' ? (
               <>
                 <TextField
@@ -108,17 +125,6 @@ export default function AuthScreen() {
               </>
             )}
 
-            <View style={styles.serverBlock}>
-              <TextField
-                label="Servidor API"
-                value={serverUrl}
-                onChangeText={setServerUrl}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="url"
-              />
-            </View>
-
             <Button
               title={submitting ? 'Procesando...' : mode === 'login' ? 'Iniciar sesion' : 'Crear cuenta cliente'}
               icon={mode === 'login' ? 'log-in-outline' : 'person-add-outline'}
@@ -143,5 +149,11 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.muted, fontSize: typography.body, lineHeight: 21, marginTop: spacing.sm, maxWidth: 330 },
   form: { gap: 14, marginTop: spacing.lg },
   row: { flexDirection: 'row', gap: spacing.sm },
-  serverBlock: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: spacing.md, marginTop: spacing.xs }
+  serverBlock: {
+    borderWidth: 1,
+    borderColor: '#bed5e1',
+    borderRadius: 6,
+    padding: spacing.sm,
+    backgroundColor: colors.softBlue
+  }
 });

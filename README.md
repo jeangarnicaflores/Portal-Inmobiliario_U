@@ -46,6 +46,9 @@ Un solo comando abre el backend/web y el servidor de desarrollo de Expo:
 cmd /c npm run dev:all
 ```
 
+Este comando es util para levantar los procesos rapidamente, pero algunas
+terminales pueden ocultar el QR de Expo al combinar ambas salidas.
+
 Servicios iniciados:
 
 | Servicio | Direccion |
@@ -60,41 +63,46 @@ instalada no abre ese puerto; consume la API del puerto `5000`.
 
 ## Correr por separado
 
-Terminal 1, backend y web:
+Esta es la forma recomendada para probar con Expo Go porque muestra el QR.
+
+Terminal 1, desde la raiz del proyecto, backend y web:
 
 ```powershell
 cmd /c npm run dev
 ```
 
-Terminal 2, aplicacion Expo:
-
-```powershell
-cmd /c npm run mobile
-```
-
-Tambien se puede iniciar Expo desde su carpeta:
+Terminal 2, aplicacion Expo por red local:
 
 ```powershell
 cd frontend/mobile
-cmd /c npm start
+cmd /c npx expo start --lan --clear
 ```
 
 ## Conexion desde Expo
 
-La pantalla de login permite cambiar `Servidor API`.
+Escanear con Expo Go el QR mostrado en la Terminal 2. El telefono y el
+computador deben estar conectados a la misma red Wi-Fi.
+
+Cuando Expo se inicia con `--lan`, la app detecta la IP del computador y
+completa `Servidor API` automaticamente. Normalmente no es necesario cambiarlo.
+
+Direcciones usadas segun el entorno:
 
 - Emulador Android: `http://10.0.2.2:5000`.
 - Simulador iOS: `http://localhost:5000`.
 - Telefono con Expo Go: `http://IP_DEL_PC:5000`.
 
-El telefono y el computador deben estar en la misma red. Para consultar la IP
-IPv4 del computador en Windows:
+Si la deteccion automatica falla, consultar la IPv4 del computador:
 
 ```powershell
 ipconfig
 ```
 
-Luego se escanea con Expo Go el codigo QR mostrado por `npm run mobile`.
+Luego escribir en `Servidor API`, por ejemplo:
+
+```text
+http://192.168.0.27:5000
+```
 
 ## Usuarios de prueba
 
@@ -164,7 +172,7 @@ La app Expo permite definir la URL desde el login. Opcionalmente se puede crear
 `frontend/mobile/.env` desde su ejemplo:
 
 ```env
-EXPO_PUBLIC_API_URL=http://10.0.2.2:5000
+EXPO_PUBLIC_API_URL=
 ```
 
 ## Endpoints principales
