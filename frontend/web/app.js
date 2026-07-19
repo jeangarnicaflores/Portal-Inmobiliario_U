@@ -30,28 +30,21 @@ const renderHome = () => {
         <section class="hero">
             <div class="hero-inner">
                 <div class="hero-copy stack">
-                    <h1>Portal Inmobiliario</h1>
-                    <p>Gestion para clientes, agentes, moderadores y administradores desde interfaces dedicadas.</p>
-                    <div class="tabs">
-                        <a class="primary" href="#dashboard">Entrar al panel</a>
+                    <span class="hero-eyebrow">Plataforma de gesti&oacute;n inmobiliaria</span>
+                    <h1>Un panel para cada rol de tu inmobiliaria</h1>
+                    <p>Clientes, agentes, moderadores y administradores trabajan desde interfaces dedicadas, pensadas para su d&iacute;a a d&iacute;a.</p>
+                    <div class="hero-actions">
+                        <a class="primary" href="#dashboard">Entrar al panel <span aria-hidden="true">&rarr;</span></a>
                         <a class="hero-outline" href="#privacy">Ver privacidad</a>
+                    </div>
+                    <div class="hero-roles" aria-label="Roles disponibles">
+                        <div class="hero-role"><span class="role-mark" aria-hidden="true">CL</span><span>Clientes</span></div>
+                        <div class="hero-role"><span class="role-mark" aria-hidden="true">AG</span><span>Agentes</span></div>
+                        <div class="hero-role"><span class="role-mark" aria-hidden="true">MO</span><span>Moderadores</span></div>
+                        <div class="hero-role"><span class="role-mark" aria-hidden="true">AD</span><span>Administradores</span></div>
                     </div>
                 </div>
             </div>
-        </section>
-        <section class="section grid">
-            <article class="card">
-                <h3>App Expo</h3>
-                <p class="muted">Cliente y Agente usan una aplicacion nativa separada para propiedades, favoritos y consultas.</p>
-            </article>
-            <article class="card">
-                <h3>Web</h3>
-                <p class="muted">Admin y Moderador trabajan desde paneles de gestion y revision.</p>
-            </article>
-            <article class="card">
-                <h3>Seguridad</h3>
-                <p class="muted">Las vistas se filtran por rol y cada accion privada usa token JWT.</p>
-            </article>
         </section>
     `;
 };
@@ -347,13 +340,19 @@ const renderDashboard = async () => {
 };
 
 const render = async () => {
+    const currentPage = page();
+
+    document.body.classList.toggle('home-page', currentPage === 'home');
+    document.querySelectorAll('.site-nav a').forEach((link) => {
+        link.classList.toggle('active', link.getAttribute('href') === `#${currentPage}`);
+    });
     logoutButton.classList.toggle('hidden', !state.session);
 
     try {
-        if (page() === 'home') renderHome();
-        if (page() === 'privacy') renderPrivacy();
-        if (page() === 'delete-account') renderDeleteAccount();
-        if (page() === 'dashboard') await renderDashboard();
+        if (currentPage === 'home') renderHome();
+        if (currentPage === 'privacy') renderPrivacy();
+        if (currentPage === 'delete-account') renderDeleteAccount();
+        if (currentPage === 'dashboard') await renderDashboard();
     } catch (error) {
         app.innerHTML = `<section class="section"><div class="panel">${error.message}</div></section>`;
     }
