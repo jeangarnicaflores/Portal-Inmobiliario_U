@@ -26,8 +26,27 @@
         localStorage.removeItem(SESSION_KEY);
     };
 
+    const getHttpErrorMessage = (status) => {
+        const messages = {
+            400: 'Revisa los datos ingresados e intenta nuevamente.',
+            401: 'Tu sesión no es válida. Inicia sesión nuevamente.',
+            403: 'No tienes permisos para esta acción.',
+            404: 'No encontramos lo que buscas.',
+            409: 'La información ingresada ya está registrada.',
+            429: 'Has realizado demasiadas solicitudes. Intenta nuevamente en unos minutos.'
+        };
+
+        if (status >= 500) {
+            return 'Algo salió mal de nuestro lado. Intenta de nuevo en unos minutos.';
+        }
+
+        return messages[status] || 'No se pudo completar la solicitud. Intenta nuevamente.';
+    };
+
     const request = async (path, options = {}) => {
         const session = getSession();
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
         const headers = {
             'Content-Type': 'application/json',
             ...(options.headers || {})
@@ -37,18 +56,36 @@
             headers.Authorization = `Bearer ${session.token}`;
         }
 
-        const response = await fetch(`${getBaseUrl()}${path}`, {
-            ...options,
-            headers
-        });
+        try {
+            const response = await fetch(`${getBaseUrl()}${path}`, {
+                ...options,
+                signal: controller.signal,
+                headers
+            });
 
-        const data = await response.json().catch(() => ({}));
+            const data = await response.json().catch(() => ({}));
 
-        if (!response.ok) {
-            throw new Error(data.message || 'Request failed');
+            if (!response.ok) {
+                throw new Error(data.message || getHttpErrorMessage(response.status));
+            }
+
+            return data;
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                throw new Error('El servidor no respondió a tiempo. Intenta nuevamente.');
+            }
+
+            if (
+                error instanceof TypeError
+                || ['Network request failed', 'Failed to fetch', 'Load failed'].includes(error.message)
+            ) {
+                throw new Error('No se pudo conectar con el servidor. Revisa tu conexión e intenta nuevamente.');
+            }
+
+            throw error;
+        } finally {
+            clearTimeout(timeout);
         }
-
-        return data;
     };
 
     const login = async (email, password) => {

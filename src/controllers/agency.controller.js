@@ -22,7 +22,7 @@ const createAgency = async (req = request, res = response) => {
 
         if (!name?.trim() || !agencyRut?.trim() || !contactEmail?.trim()) {
             return res.status(400).json({
-                message: 'Name, agencyRut and contactEmail are required'
+                message: 'El nombre, RUT y correo de contacto son obligatorios.'
             });
         }
 
@@ -30,7 +30,7 @@ const createAgency = async (req = request, res = response) => {
 
         if (!validateRut(normalizedRut)) {
             return res.status(400).json({
-                message: 'Agency RUT not valid'
+                message: 'El RUT de la agencia no es válido.'
             });
         }
 
@@ -42,7 +42,7 @@ const createAgency = async (req = request, res = response) => {
 
         if (existingAgency) {
             return res.status(400).json({
-                message: 'Agency RUT or contact email already registered'
+                message: 'El RUT o correo de la agencia ya está registrado.'
             });
         }
 
@@ -57,13 +57,13 @@ const createAgency = async (req = request, res = response) => {
         });
 
         return res.status(201).json({
-            message: 'Agency created successfully',
+            message: 'Agencia creada correctamente.',
             agency
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while creating the agency'
+            message: 'No se pudo crear la agencia.'
         });
     }
 };
@@ -76,7 +76,7 @@ const getAgencies = async (req = request, res = response) => {
         if (roleName === 'Moderator') {
             if (!req.user.agencyId) {
                 return res.status(200).json({
-                    message: 'Moderator has no agency assigned',
+                    message: 'El moderador no tiene una agencia asignada.',
                     agencies: []
                 });
             }
@@ -92,13 +92,13 @@ const getAgencies = async (req = request, res = response) => {
         });
 
         return res.status(200).json({
-            message: 'Agencies retrieved successfully',
+            message: 'Agencias cargadas correctamente.',
             agencies
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while retrieving agencies'
+            message: 'No se pudieron cargar las agencias.'
         });
     }
 };
@@ -110,7 +110,7 @@ const getAgencyById = async (req = request, res = response) => {
 
         if (roleName === 'Moderator' && Number(req.user.agencyId) !== Number(id)) {
             return res.status(403).json({
-                message: 'Access denied: agency outside moderator scope'
+                message: 'No tienes acceso a esta agencia.'
             });
         }
 
@@ -120,18 +120,18 @@ const getAgencyById = async (req = request, res = response) => {
 
         if (!agency || !agency.isActive) {
             return res.status(404).json({
-                message: 'Agency not found'
+                message: 'Agencia no encontrada.'
             });
         }
 
         return res.status(200).json({
-            message: 'Agency retrieved successfully',
+            message: 'Agencia cargada correctamente.',
             agency
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while retrieving the agency'
+            message: 'No se pudo cargar la agencia.'
         });
     }
 };
@@ -145,7 +145,7 @@ const updateAgency = async (req = request, res = response) => {
 
         if (!agency || !agency.isActive) {
             return res.status(404).json({
-                message: 'Agency not found'
+                message: 'Agencia no encontrada.'
             });
         }
 
@@ -156,7 +156,7 @@ const updateAgency = async (req = request, res = response) => {
 
             if (!validateRut(normalizedRut)) {
                 return res.status(400).json({
-                    message: 'Agency RUT not valid'
+                    message: 'El RUT de la agencia no es válido.'
                 });
             }
         }
@@ -174,7 +174,7 @@ const updateAgency = async (req = request, res = response) => {
 
             if (duplicateAgency) {
                 return res.status(400).json({
-                    message: 'Agency RUT or contact email already registered'
+                    message: 'El RUT o correo de la agencia ya está registrado.'
                 });
             }
         }
@@ -191,13 +191,13 @@ const updateAgency = async (req = request, res = response) => {
         await agency.update(data);
 
         return res.status(200).json({
-            message: 'Agency updated successfully',
+            message: 'Agencia actualizada correctamente.',
             agency
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while updating the agency'
+            message: 'No se pudo actualizar la agencia.'
         });
     }
 };
@@ -209,7 +209,7 @@ const deleteAgency = async (req = request, res = response) => {
 
         if (!agency || !agency.isActive) {
             return res.status(404).json({
-                message: 'Agency not found'
+                message: 'Agencia no encontrada.'
             });
         }
 
@@ -217,12 +217,12 @@ const deleteAgency = async (req = request, res = response) => {
         await agency.save();
 
         return res.status(200).json({
-            message: 'Agency deactivated successfully'
+            message: 'Agencia desactivada correctamente.'
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while deleting the agency'
+            message: 'No se pudo desactivar la agencia.'
         });
     }
 };

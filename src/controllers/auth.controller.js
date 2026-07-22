@@ -14,7 +14,7 @@ const register = async (req = request, res = response) => {
 
         if ( !name?.trim() || !lastName?.trim() || !email?.trim() || !rut?.trim() || !password?.trim() || !phone?.trim() || !address?.trim()) {
             return res.status(400).json({
-                message: "All fields are required"
+                message: "Todos los campos son obligatorios."
             })
         }
 
@@ -22,7 +22,7 @@ const register = async (req = request, res = response) => {
 
         if (!validateRut(normalizedRut)){
             return res.status(400).json({
-                message: "RUT not valid, try again"
+                message: "El RUT ingresado no es válido."
             })
         }
 
@@ -34,7 +34,7 @@ const register = async (req = request, res = response) => {
 
         if (existingUser) {
             return res.status(400).json({
-                message: "Invalid credentials, try again."
+                message: "No fue posible completar el registro con esos datos."
             })
         }
 
@@ -59,7 +59,7 @@ const register = async (req = request, res = response) => {
         const token = await generateToken(client.id)
 
         return res.status(201).json({
-            message: "Register successfully",
+            message: "Cuenta creada correctamente.",
             client,
             token
         })
@@ -68,7 +68,7 @@ const register = async (req = request, res = response) => {
     } catch (err) {
         console.error(err)
         return res.status(500).json({
-            message: "An error occurred while registering, please try again."
+            message: "No se pudo crear la cuenta. Inténtalo nuevamente."
         })
     }
 }
@@ -79,7 +79,7 @@ const login = async(req = request, res  = response) => {
 
         if (!email?.trim() || !password?.trim()) {
             return res.status(400).json({
-                message: "Email and password are required"
+                message: "El correo y la contraseña son obligatorios."
             })
         }
 
@@ -91,13 +91,13 @@ const login = async(req = request, res  = response) => {
 
         if (!user) {
             return res.status(400).json({
-                message: "Invalid credentials, try again"
+                message: "Correo o contraseña incorrectos."
             })
         }
 
         if (!user.isActive) {
             return res.status(400).json({
-                message: "User is inactive in the system. Contact the Administration"
+                message: "Tu cuenta está desactivada. Contacta a soporte para reactivarla."
             })
         }
 
@@ -105,7 +105,7 @@ const login = async(req = request, res  = response) => {
 
         if (!isValidPassword) {
             return res.status(400).json({
-                message: "Invalid credentials, try again"
+                message: "Correo o contraseña incorrectos."
             })
         }
 
@@ -113,7 +113,7 @@ const login = async(req = request, res  = response) => {
         const token = await generateToken(user.id)
 
         return res.status(200).json({
-            message: "login successfully",
+            message: "Inicio de sesión exitoso.",
             user,
             role: role?.name,
             token
@@ -121,7 +121,7 @@ const login = async(req = request, res  = response) => {
     } catch (err) {
         console.error(err)
         return res.status(500).json({
-            message: "An error occurred while logging, please try again."
+            message: "No se pudo iniciar sesión. Inténtalo nuevamente."
         })
     }
 }

@@ -37,6 +37,7 @@ class Server {
         this.middlewares();
         this.staticFiles();
         this.routes();
+        this.errorHandlers();
     }
 
     async connectDB() {
@@ -98,6 +99,35 @@ class Server {
         this.app.use(this.paths.favorites, require('./routes/favorite.routes'));
         this.app.use(this.paths.consultations, require('./routes/consultation.routes'));
         this.app.use(this.paths.accountDeletionRequests, require('./routes/accountDeletion.routes'));
+    }
+
+    errorHandlers() {
+        this.app.use('/api', (req, res) => {
+            return res.status(404).json({
+                message: 'No encontramos lo que buscas.'
+            });
+        });
+
+        this.app.use((error, req, res, next) => {
+            console.error(error);
+
+            if (res.headersSent) {
+                return next(error);
+            }
+
+            if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
+                return res.status(400).json({
+                    message: 'La solicitud contiene datos no válidos.'
+                });
+            }
+
+            const status = error.status || 500;
+            const message = status >= 500
+                ? 'Algo salió mal de nuestro lado. Intenta de nuevo en unos minutos.'
+                : 'No se pudo procesar la solicitud.';
+
+            return res.status(status).json({ message });
+        });
     }
 
     listen() {

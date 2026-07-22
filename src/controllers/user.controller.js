@@ -14,20 +14,20 @@ const createUser = async (req = request, res = response) => {
 
         if (!name || !lastName || !email || !rut || !password || !role) {
             return res.status(400).json({
-                message: 'All fields are required'
+                message: 'Todos los campos son obligatorios.'
             });
         }
 
         if (!validateRut(rut)) {
             return res.status(400).json({
-                message: 'Invalid RUT'
+                message: 'El RUT ingresado no es válido.'
             });
         }
 
         const roleExists = await Role.findByPk(role);
         if (!roleExists) {
             return res.status(400).json({
-                message: 'Role does not exist'
+                message: 'El rol indicado no existe.'
             });
         }
 
@@ -35,7 +35,7 @@ const createUser = async (req = request, res = response) => {
             const agency = await Agency.findByPk(agencyId);
             if (!agency || !agency.isActive) {
                 return res.status(400).json({
-                    message: 'Agency does not exist'
+                    message: 'La agencia indicada no existe.'
                 });
             }
         }
@@ -48,7 +48,7 @@ const createUser = async (req = request, res = response) => {
 
         if (existingUser) {
             return res.status(400).json({
-                message: 'Email or RUT already registered'
+                message: 'El correo o RUT ya está registrado.'
             });
         }
 
@@ -83,13 +83,13 @@ const createUser = async (req = request, res = response) => {
         });
 
         return res.status(201).json({
-            message: 'User created successfully',
+            message: 'Usuario creado correctamente.',
             user: createdUser
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while creating the user'
+            message: 'No se pudo crear el usuario.'
         });
     }
 };
@@ -113,13 +113,13 @@ const getUsers = async (req = request, res = response) => {
         });
 
         return res.status(200).json({
-            message: 'Users retrieved successfully',
+            message: 'Usuarios cargados correctamente.',
             users
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while retrieving users'
+            message: 'No se pudieron cargar los usuarios.'
         });
     }
 };
@@ -145,18 +145,18 @@ const getUserById = async (req = request, res = response) => {
 
         if (!user) {
             return res.status(404).json({
-                message: 'User not found'
+                message: 'Usuario no encontrado.'
             });
         }
 
         return res.status(200).json({
-            message: 'User retrieved successfully',
+            message: 'Usuario cargado correctamente.',
             user
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while retrieving the user'
+            message: 'No se pudo cargar el usuario.'
         });
     }
 };
@@ -170,13 +170,13 @@ const updateUser = async (req = request, res = response) => {
 
         if (!user) {
             return res.status(404).json({
-                message: 'User not found'
+                message: 'Usuario no encontrado.'
             });
         }
 
         if (rut && !validateRut(rut)) {
             return res.status(400).json({
-                message: 'Invalid RUT'
+                message: 'El RUT ingresado no es válido.'
             });
         }
 
@@ -193,7 +193,7 @@ const updateUser = async (req = request, res = response) => {
 
             if (duplicateUser) {
                 return res.status(400).json({
-                    message: 'Email or RUT already registered'
+                    message: 'El correo o RUT ya está registrado.'
                 });
             }
         }
@@ -202,7 +202,7 @@ const updateUser = async (req = request, res = response) => {
             const roleExists = await Role.findByPk(role);
             if (!roleExists) {
                 return res.status(400).json({
-                    message: 'Role does not exist'
+                    message: 'El rol indicado no existe.'
                 });
             }
             data.roleId = role;
@@ -212,7 +212,7 @@ const updateUser = async (req = request, res = response) => {
             const agency = await Agency.findByPk(agencyId);
             if (!agency || !agency.isActive) {
                 return res.status(400).json({
-                    message: 'Agency does not exist'
+                    message: 'La agencia indicada no existe.'
                 });
             }
             data.agencyId = agencyId;
@@ -244,13 +244,13 @@ const updateUser = async (req = request, res = response) => {
         });
 
         return res.status(200).json({
-            message: 'User updated successfully',
+            message: 'Usuario actualizado correctamente.',
             user: updatedUser
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while updating the user'
+            message: 'No se pudo actualizar el usuario.'
         });
     }
 };
@@ -262,19 +262,19 @@ const deleteUser = async (req = request, res = response) => {
 
         if (!user) {
             return res.status(404).json({
-                message: 'User not found'
+                message: 'Usuario no encontrado.'
             });
         }
 
         await user.destroy();
 
         return res.status(200).json({
-            message: 'User deleted successfully'
+            message: 'Usuario eliminado correctamente.'
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while deleting the user'
+            message: 'No se pudo eliminar el usuario.'
         });
     }
 };
@@ -286,7 +286,7 @@ const deactivateMe = async (req = request, res = response) => {
 
         if (!user || !user.isActive) {
             return res.status(404).json({
-                message: 'User not found'
+                message: 'Usuario no encontrado.'
             });
         }
 
@@ -306,12 +306,12 @@ const deactivateMe = async (req = request, res = response) => {
         await user.save();
 
         return res.status(200).json({
-            message: 'Account deactivated successfully'
+            message: 'Cuenta desactivada correctamente.'
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while deactivating the account'
+            message: 'No se pudo desactivar la cuenta.'
         });
     }
 };

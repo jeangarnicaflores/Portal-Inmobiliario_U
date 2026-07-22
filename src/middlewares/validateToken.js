@@ -9,7 +9,7 @@ const validateToken = async (req, res = response, next) => {
 
     if (!token) {
         return res.status(401).json({
-            message: 'No token provided in the request'
+            message: 'Debes iniciar sesión para continuar.'
         });
     }
 
@@ -19,7 +19,7 @@ const validateToken = async (req, res = response, next) => {
 
         if (!user || !user.isActive) {
             return res.status(401).json({
-                message: 'Token is invalid - user not authorized'
+                message: 'Tu sesión no es válida. Inicia sesión nuevamente.'
             });
         }
 
@@ -28,7 +28,7 @@ const validateToken = async (req, res = response, next) => {
     } catch (error) {
         console.error(error);
         return res.status(401).json({
-            message: 'Invalid token'
+            message: 'Tu sesión no es válida. Inicia sesión nuevamente.'
         });
     }
 };

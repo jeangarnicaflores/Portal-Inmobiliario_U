@@ -16,7 +16,7 @@ export default function ProfileScreen() {
       await setApiBaseUrl(serverUrl);
       Alert.alert('Servidor actualizado');
     } catch (error) {
-      Alert.alert('URL no valida', error.message);
+      Alert.alert('URL no válida', error.message);
     }
   };
 

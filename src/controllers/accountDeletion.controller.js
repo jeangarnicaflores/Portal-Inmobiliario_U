@@ -27,7 +27,7 @@ const createAccountDeletionRequest = async (req = request, res = response) => {
 
         if (!email?.trim()) {
             return res.status(400).json({
-                message: 'email is required'
+                message: 'El correo es obligatorio.'
             });
         }
 
@@ -38,7 +38,7 @@ const createAccountDeletionRequest = async (req = request, res = response) => {
 
             if (!validateRut(normalizedRut)) {
                 return res.status(400).json({
-                    message: 'RUT not valid'
+                    message: 'El RUT ingresado no es válido.'
                 });
             }
         }
@@ -61,13 +61,13 @@ const createAccountDeletionRequest = async (req = request, res = response) => {
         });
 
         return res.status(201).json({
-            message: 'Account deletion request created successfully',
+            message: 'Solicitud de eliminación enviada correctamente.',
             request: deletionRequest
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while creating the account deletion request'
+            message: 'No se pudo enviar la solicitud de eliminación. Inténtalo nuevamente.'
         });
     }
 };
@@ -80,13 +80,13 @@ const getAccountDeletionRequests = async (req = request, res = response) => {
         });
 
         return res.status(200).json({
-            message: 'Account deletion requests retrieved successfully',
+            message: 'Solicitudes de eliminación cargadas correctamente.',
             requests
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while retrieving account deletion requests'
+            message: 'No se pudieron cargar las solicitudes de eliminación.'
         });
     }
 };
@@ -99,7 +99,7 @@ const updateAccountDeletionRequest = async (req = request, res = response) => {
 
         if (!validStatuses.includes(status)) {
             return res.status(400).json({
-                message: 'Invalid request status'
+                message: 'El estado de la solicitud no es válido.'
             });
         }
 
@@ -109,7 +109,7 @@ const updateAccountDeletionRequest = async (req = request, res = response) => {
 
         if (!deletionRequest) {
             return res.status(404).json({
-                message: 'Account deletion request not found'
+                message: 'Solicitud de eliminación no encontrada.'
             });
         }
 
@@ -132,13 +132,13 @@ const updateAccountDeletionRequest = async (req = request, res = response) => {
         });
 
         return res.status(200).json({
-            message: 'Account deletion request updated successfully',
+            message: 'Solicitud de eliminación actualizada correctamente.',
             request: updatedRequest
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while updating the account deletion request'
+            message: 'No se pudo actualizar la solicitud de eliminación.'
         });
     }
 };

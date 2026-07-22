@@ -42,13 +42,13 @@ const getFavorites = async (req = request, res = response) => {
         });
 
         return res.status(200).json({
-            message: 'Favorites retrieved successfully',
+            message: 'Favoritos cargados correctamente.',
             favorites
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while retrieving favorites'
+            message: 'No se pudieron cargar los favoritos.'
         });
     }
 };
@@ -59,7 +59,7 @@ const addFavorite = async (req = request, res = response) => {
 
         if (!propertyId) {
             return res.status(400).json({
-                message: 'propertyId is required'
+                message: 'Debes indicar una propiedad.'
             });
         }
 
@@ -67,7 +67,7 @@ const addFavorite = async (req = request, res = response) => {
 
         if (!property) {
             return res.status(404).json({
-                message: 'Property not found'
+                message: 'Propiedad no encontrada.'
             });
         }
 
@@ -83,13 +83,13 @@ const addFavorite = async (req = request, res = response) => {
         });
 
         return res.status(created ? 201 : 200).json({
-            message: created ? 'Favorite added successfully' : 'Property was already in favorites',
+            message: created ? 'Propiedad agregada a favoritos.' : 'La propiedad ya estaba en favoritos.',
             favorite: favoriteWithProperty
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while adding the favorite'
+            message: 'No se pudo agregar la propiedad a favoritos.'
         });
     }
 };
@@ -107,17 +107,17 @@ const removeFavorite = async (req = request, res = response) => {
 
         if (!deleted) {
             return res.status(404).json({
-                message: 'Favorite not found'
+                message: 'Favorito no encontrado.'
             });
         }
 
         return res.status(200).json({
-            message: 'Favorite removed successfully'
+            message: 'Propiedad eliminada de favoritos.'
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while removing the favorite'
+            message: 'No se pudo quitar la propiedad de favoritos.'
         });
     }
 };

@@ -12,7 +12,7 @@ const createModerator = async (req = request, res = response) => {
 
         if(!name?.trim() || !lastName?.trim() || !email?.trim() || !rut?.trim() || !password?.trim() || !phone?.trim() || !address?.trim()){
             return res.status(400).json({
-                message: "All fields are required"
+                message: "Todos los campos son obligatorios."
             })
         }
 
@@ -20,7 +20,7 @@ const createModerator = async (req = request, res = response) => {
 
         if (!validateRut(normalizedRut)) {
             return res.status(400).json({
-                message: "RUT not valid, try again"
+                message: "El RUT ingresado no es válido."
             })
         }
 
@@ -32,7 +32,7 @@ const createModerator = async (req = request, res = response) => {
 
         if (existingModerator) {
             return res.status(400).json({
-                message: "Moderator already in the system, try again"
+                message: "El moderador ya está registrado."
             })
         }
 
@@ -40,7 +40,7 @@ const createModerator = async (req = request, res = response) => {
             const agency = await Agency.findByPk(agencyId);
             if (!agency || !agency.isActive) {
                 return res.status(400).json({
-                    message: "Agency does not exist"
+                    message: "La agencia indicada no existe."
                 })
             }
         }
@@ -65,13 +65,13 @@ const createModerator = async (req = request, res = response) => {
         })
 
         res.status(201).json({
-            message: "Moderator created successfully",
+            message: "Moderador creado correctamente.",
             newModerator
         })
     } catch (err) {
         console.error(err);
         res.status(500).json({
-            message: "An error occurred while creating the Moderator"
+            message: "No se pudo crear el moderador."
         });
     }
 }
@@ -87,18 +87,18 @@ const getModerators = async (req = request, res = response) => {
 
         if (!moderators || moderators.length == 0){
             return res.status(404).json({
-                message: "No moderators found"
+                message: "No se encontraron moderadores."
             })
         }
 
         res.status(200).json({
             data: moderators,
-            message: "Moderators retrieved successfully"
+            message: "Moderadores cargados correctamente."
         })
     } catch (err) {
         console.error(err)
         res.status(500).json({
-            message: "An error occurred while obtaining the Moderators"
+            message: "No se pudieron cargar los moderadores."
         })
     }
 }
@@ -117,18 +117,18 @@ const getModerator = async(req = request, res = response) => {
 
         if (!moderator) {
             return res.status(404).json({
-                message: "Moderator not found"
+                message: "Moderador no encontrado."
             })
         }
         
         res.status(200).json({
             data: moderator,
-            message: "Moderator retrieved successfully"
+            message: "Moderador cargado correctamente."
         })
     } catch (err) {
         console.error(err)
         res.status(500).json({
-            message: "An error occurred while obtaining the Moderator"
+            message: "No se pudo cargar el moderador."
         })
     }
 }
@@ -148,7 +148,7 @@ const updateModerator = async(req = request, res = response) => {
 
         if (!moderator) {
             return res.status(404).json({
-                message: "Moderator not found"
+                message: "Moderador no encontrado."
             })
         }
 
@@ -159,7 +159,7 @@ const updateModerator = async(req = request, res = response) => {
 
             if (!validateRut(normalizedRut)) {
                 return res.status(400).json({
-                    message: "RUT not valid, try again"
+                    message: "El RUT ingresado no es válido."
                 })
             }
         }
@@ -177,7 +177,7 @@ const updateModerator = async(req = request, res = response) => {
 
             if (duplicateModerator) {
                 return res.status(400).json({
-                    message: "Email or RUT already registered"
+                    message: "El correo o RUT ya está registrado."
                 })
             }
         }
@@ -186,7 +186,7 @@ const updateModerator = async(req = request, res = response) => {
             const agency = await Agency.findByPk(agencyId);
             if (!agency || !agency.isActive) {
                 return res.status(400).json({
-                    message: "Agency does not exist"
+                    message: "La agencia indicada no existe."
                 })
             }
         }
@@ -207,12 +207,12 @@ const updateModerator = async(req = request, res = response) => {
 
         res.status(200).json({
             data: moderator,
-            message: "Moderator updated successfully"
+            message: "Moderador actualizado correctamente."
         })
     } catch (err) {
         console.error(err)
         res.status(500).json({
-            message: "An error occurred while updating the Moderator"
+            message: "No se pudo actualizar el moderador."
         })
     }
 }
@@ -231,7 +231,7 @@ const deleteModerator = async(req = request, res = response) => {
 
         if (!moderator) {
             return res.status(404).json({
-                message: "Moderator not found"
+                message: "Moderador no encontrado."
             })
         }
 
@@ -239,12 +239,12 @@ const deleteModerator = async(req = request, res = response) => {
         await moderator.save()
 
         res.status(200).json({
-            message: "Moderator deleted successfully"
+            message: "Moderador desactivado correctamente."
         })
     } catch (err) {
         console.error(err)
         res.status(500).json({
-            message: "An error occurred while deleting the Moderator"
+            message: "No se pudo desactivar el moderador."
         })   
     }
 }

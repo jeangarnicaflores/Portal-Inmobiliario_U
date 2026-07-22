@@ -53,21 +53,21 @@ const createProperty = async (req = request, res = response) => {
             !effectiveAgentId
         ) {
             return res.status(400).json({
-                message: 'Missing required property fields'
+                message: 'Faltan campos obligatorios de la propiedad.'
             });
         }
 
         const type = await Type.findByPk(typeId);
         if (!type) {
             return res.status(400).json({
-                message: 'Property type does not exist'
+                message: 'El tipo de propiedad no existe.'
             });
         }
 
         const agent = await User.findByPk(effectiveAgentId);
         if (!agent) {
             return res.status(400).json({
-                message: 'Agent does not exist'
+                message: 'El agente indicado no existe.'
             });
         }
 
@@ -75,7 +75,7 @@ const createProperty = async (req = request, res = response) => {
             const moderator = await User.findByPk(moderatorId);
             if (!moderator) {
                 return res.status(400).json({
-                    message: 'Moderator does not exist'
+                    message: 'El moderador indicado no existe.'
                 });
             }
         }
@@ -99,13 +99,13 @@ const createProperty = async (req = request, res = response) => {
         });
 
         return res.status(201).json({
-            message: 'Property created successfully',
+            message: 'Propiedad publicada correctamente.',
             property: createdProperty
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while creating the property'
+            message: 'No se pudo publicar la propiedad.'
         });
     }
 };
@@ -119,13 +119,13 @@ const getProperties = async (req = request, res = response) => {
         });
 
         return res.status(200).json({
-            message: 'Properties retrieved successfully',
+            message: 'Propiedades cargadas correctamente.',
             properties
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while retrieving properties'
+            message: 'No se pudieron cargar las propiedades.'
         });
     }
 };
@@ -140,18 +140,18 @@ const getPropertyById = async (req = request, res = response) => {
 
         if (!property || !property.isActive) {
             return res.status(404).json({
-                message: 'Property not found'
+                message: 'Propiedad no encontrada.'
             });
         }
 
         return res.status(200).json({
-            message: 'Property retrieved successfully',
+            message: 'Propiedad cargada correctamente.',
             property
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while retrieving the property'
+            message: 'No se pudo cargar la propiedad.'
         });
     }
 };
@@ -166,13 +166,13 @@ const updateProperty = async (req = request, res = response) => {
 
         if (!property || !property.isActive) {
             return res.status(404).json({
-                message: 'Property not found'
+                message: 'Propiedad no encontrada.'
             });
         }
 
         if (roleName === 'Agent' && Number(property.agentId) !== Number(req.user.id)) {
             return res.status(403).json({
-                message: 'Access denied: property outside agent scope'
+                message: 'No tienes acceso a esta propiedad.'
             });
         }
 
@@ -180,7 +180,7 @@ const updateProperty = async (req = request, res = response) => {
             const type = await Type.findByPk(typeId);
             if (!type) {
                 return res.status(400).json({
-                    message: 'Property type does not exist'
+                    message: 'El tipo de propiedad no existe.'
                 });
             }
             data.typeId = typeId;
@@ -190,7 +190,7 @@ const updateProperty = async (req = request, res = response) => {
             const agent = await User.findByPk(agentId);
             if (!agent) {
                 return res.status(400).json({
-                    message: 'Agent does not exist'
+                    message: 'El agente indicado no existe.'
                 });
             }
             data.agentId = agentId;
@@ -200,7 +200,7 @@ const updateProperty = async (req = request, res = response) => {
             const moderator = await User.findByPk(moderatorId);
             if (!moderator) {
                 return res.status(400).json({
-                    message: 'Moderator does not exist'
+                    message: 'El moderador indicado no existe.'
                 });
             }
             data.moderatorId = moderatorId;
@@ -219,13 +219,13 @@ const updateProperty = async (req = request, res = response) => {
         });
 
         return res.status(200).json({
-            message: 'Property updated successfully',
+            message: 'Propiedad actualizada correctamente.',
             property: updatedProperty
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while updating the property'
+            message: 'No se pudo actualizar la propiedad.'
         });
     }
 };
@@ -239,13 +239,13 @@ const deleteProperty = async (req = request, res = response) => {
 
         if (!property || !property.isActive) {
             return res.status(404).json({
-                message: 'Property not found'
+                message: 'Propiedad no encontrada.'
             });
         }
 
         if (roleName === 'Agent' && Number(property.agentId) !== Number(req.user.id)) {
             return res.status(403).json({
-                message: 'Access denied: property outside agent scope'
+                message: 'No tienes acceso a esta propiedad.'
             });
         }
 
@@ -253,12 +253,12 @@ const deleteProperty = async (req = request, res = response) => {
         await property.save();
 
         return res.status(200).json({
-            message: 'Property deactivated successfully'
+            message: 'Propiedad desactivada correctamente.'
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while deleting the property'
+            message: 'No se pudo desactivar la propiedad.'
         });
     }
 };

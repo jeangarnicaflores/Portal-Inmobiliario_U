@@ -86,7 +86,7 @@ export default function PropertiesScreen({ refreshKey = 0 }) {
 
   const sendConsultation = async () => {
     if (!message.trim()) {
-      Alert.alert('Escribe una consulta', 'El mensaje no puede estar vacio.');
+      Alert.alert('Escribe una consulta', 'El mensaje no puede estar vacío.');
       return;
     }
     try {
@@ -96,7 +96,7 @@ export default function PropertiesScreen({ refreshKey = 0 }) {
       });
       setMessage('');
       setSelected(null);
-      Alert.alert('Consulta enviada', 'El agente podra responderla desde su aplicacion.');
+      Alert.alert('Consulta enviada', 'El agente podrá responderla desde su aplicación.');
     } catch (error) {
       Alert.alert('No se pudo enviar la consulta', error.message);
     }

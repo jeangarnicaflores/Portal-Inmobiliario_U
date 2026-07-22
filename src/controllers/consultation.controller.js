@@ -110,13 +110,13 @@ const getConsultations = async (req = request, res = response) => {
         const consultations = await Consultation.findAll(buildConsultationQuery(roleName, req.user));
 
         return res.status(200).json({
-            message: 'Consultations retrieved successfully',
+            message: 'Consultas cargadas correctamente.',
             consultations
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while retrieving consultations'
+            message: 'No se pudieron cargar las consultas.'
         });
     }
 };
@@ -132,24 +132,24 @@ const getConsultationById = async (req = request, res = response) => {
 
         if (!consultation) {
             return res.status(404).json({
-                message: 'Consultation not found'
+                message: 'Consulta no encontrada.'
             });
         }
 
         if (!canAccessConsultation(consultation, req.user, roleName)) {
             return res.status(403).json({
-                message: 'Access denied: consultation outside user scope'
+                message: 'No tienes acceso a esta consulta.'
             });
         }
 
         return res.status(200).json({
-            message: 'Consultation retrieved successfully',
+            message: 'Consulta cargada correctamente.',
             consultation
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while retrieving the consultation'
+            message: 'No se pudo cargar la consulta.'
         });
     }
 };
@@ -160,7 +160,7 @@ const createConsultation = async (req = request, res = response) => {
 
         if (!propertyId || !message?.trim()) {
             return res.status(400).json({
-                message: 'propertyId and message are required'
+                message: 'La propiedad y el mensaje son obligatorios.'
             });
         }
 
@@ -168,7 +168,7 @@ const createConsultation = async (req = request, res = response) => {
 
         if (!property) {
             return res.status(404).json({
-                message: 'Property not found'
+                message: 'Propiedad no encontrada.'
             });
         }
 
@@ -183,13 +183,13 @@ const createConsultation = async (req = request, res = response) => {
         });
 
         return res.status(201).json({
-            message: 'Consultation created successfully',
+            message: 'Consulta enviada correctamente.',
             consultation: createdConsultation
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while creating the consultation'
+            message: 'No se pudo enviar la consulta.'
         });
     }
 };
@@ -202,7 +202,7 @@ const respondConsultation = async (req = request, res = response) => {
 
         if (!reply?.trim()) {
             return res.status(400).json({
-                message: 'response is required'
+                message: 'La respuesta es obligatoria.'
             });
         }
 
@@ -212,13 +212,13 @@ const respondConsultation = async (req = request, res = response) => {
 
         if (!consultation) {
             return res.status(404).json({
-                message: 'Consultation not found'
+                message: 'Consulta no encontrada.'
             });
         }
 
         if (!canAccessConsultation(consultation, req.user, roleName)) {
             return res.status(403).json({
-                message: 'Access denied: consultation outside user scope'
+                message: 'No tienes acceso a esta consulta.'
             });
         }
 
@@ -234,13 +234,13 @@ const respondConsultation = async (req = request, res = response) => {
         });
 
         return res.status(200).json({
-            message: 'Consultation answered successfully',
+            message: 'Respuesta enviada correctamente.',
             consultation: answeredConsultation
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while answering the consultation'
+            message: 'No se pudo responder la consulta.'
         });
     }
 };
@@ -254,7 +254,7 @@ const updateConsultationStatus = async (req = request, res = response) => {
 
         if (!allowedStatuses.includes(status)) {
             return res.status(400).json({
-                message: 'Invalid consultation status'
+                message: 'El estado de la consulta no es válido.'
             });
         }
 
@@ -264,26 +264,26 @@ const updateConsultationStatus = async (req = request, res = response) => {
 
         if (!consultation) {
             return res.status(404).json({
-                message: 'Consultation not found'
+                message: 'Consulta no encontrada.'
             });
         }
 
         if (!canAccessConsultation(consultation, req.user, roleName)) {
             return res.status(403).json({
-                message: 'Access denied: consultation outside user scope'
+                message: 'No tienes acceso a esta consulta.'
             });
         }
 
         await consultation.update({ status });
 
         return res.status(200).json({
-            message: 'Consultation status updated successfully',
+            message: 'Estado de la consulta actualizado correctamente.',
             consultation
         });
     } catch (error) {
         console.error(error);
         return res.status(500).json({
-            message: 'An error occurred while updating the consultation status'
+            message: 'No se pudo actualizar el estado de la consulta.'
         });
     }
 };

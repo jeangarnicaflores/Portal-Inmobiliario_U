@@ -24,6 +24,23 @@ export const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL
 
 export const normalizeBaseUrl = (value) => String(value || '').trim().replace(/\/$/, '');
 
+const getHttpErrorMessage = (status) => {
+  const messages = {
+    400: 'Revisa los datos ingresados e intenta nuevamente.',
+    401: 'Tu sesión no es válida. Inicia sesión nuevamente.',
+    403: 'No tienes permisos para esta acción.',
+    404: 'No encontramos lo que buscas.',
+    409: 'La información ingresada ya está registrada.',
+    429: 'Has realizado demasiadas solicitudes. Intenta nuevamente en unos minutos.'
+  };
+
+  if (status >= 500) {
+    return 'Algo salió mal de nuestro lado. Intenta de nuevo en unos minutos.';
+  }
+
+  return messages[status] || 'No se pudo completar la solicitud. Intenta nuevamente.';
+};
+
 const request = async (baseUrl, path, options = {}, token) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
@@ -41,16 +58,19 @@ const request = async (baseUrl, path, options = {}, token) => {
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(data.message || `Error HTTP ${response.status}`);
+      throw new Error(data.message || getHttpErrorMessage(response.status));
     }
 
     return data;
   } catch (error) {
     if (error.name === 'AbortError') {
-      throw new Error('El servidor no respondio a tiempo');
+      throw new Error('El servidor no respondió a tiempo. Intenta nuevamente.');
     }
-    if (error.message === 'Network request failed') {
-      throw new Error(`No se pudo conectar con ${normalizeBaseUrl(baseUrl)}`);
+    if (
+      error instanceof TypeError
+      || ['Network request failed', 'Failed to fetch', 'Load failed'].includes(error.message)
+    ) {
+      throw new Error('No se pudo conectar con el servidor. Revisa tu conexión e intenta nuevamente.');
     }
     throw error;
   } finally {

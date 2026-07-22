@@ -8,7 +8,7 @@ const verifyRole = (...allowedRoles) => {
 
             if (!userId) {
                 return res.status(401).json({
-                    message: 'Unauthorized: user not authenticated'
+                    message: 'Debes iniciar sesión para continuar.'
                 });
             }
 
@@ -24,7 +24,7 @@ const verifyRole = (...allowedRoles) => {
 
             if (!user) {
                 return res.status(404).json({
-                    message: 'User not found'
+                    message: 'Usuario no encontrado.'
                 });
             }
 
@@ -32,13 +32,13 @@ const verifyRole = (...allowedRoles) => {
 
             if (!userRole) {
                 return res.status(403).json({
-                    message: 'User has no assigned role'
+                    message: 'El usuario no tiene un rol asignado.'
                 });
             }
 
             if (!allowedRoles.includes(userRole)) {
                 return res.status(403).json({
-                    message: 'Access denied: insufficient permissions'
+                    message: 'No tienes permisos para esta acción.'
                 });
             }
 
@@ -46,7 +46,7 @@ const verifyRole = (...allowedRoles) => {
         } catch (error) {
             console.error(error);
             return res.status(500).json({
-                message: 'Error verifying role'
+                message: 'No se pudieron verificar los permisos del usuario.'
             });
         }
     };
