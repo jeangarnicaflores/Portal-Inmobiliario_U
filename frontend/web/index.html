@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Portal Inmobiliario Web</title>
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="#home">
+            <span class="brand-mark" aria-hidden="true">PI</span>
+            <span>Portal Inmobiliario</span>
+        </a>
+        <nav class="site-nav" aria-label="Navegacion principal">
+            <a href="#home">Inicio</a>
+            <a href="#privacy">Privacidad</a>
+            <a href="#delete-account" aria-label="Eliminar cuenta">
+                <span class="nav-label-full">Eliminar cuenta</span>
+                <span class="nav-label-short">Eliminar</span>
+            </a>
+            <a href="#dashboard">Panel</a>
+        </nav>
+        <button id="logoutButton" class="outline hidden">Salir</button>
+    </header>
+
+    <main id="app"></main>
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="/shared/api.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

@@ -1,69 +1,83 @@
 @startuml
 skinparam componentStyle rectangle
-title Arquitectura de Software - Portal Inmobiliario
+title Arquitectura - Portal Inmobiliario Control 3
 
-actor Cliente
+actor "Cliente / Agente" as MobileUser
+actor "Admin / Moderador" as WebUser
+actor "Usuario publico" as PublicUser
 
-node "Backend Node.js + Express" {
-
-  package "Presentation Layer" {
-    [Routes]
-  }
-
-  package "Application Layer" {
-    [User Controller]
-    [Auth Controller]
-    [Verify Role Middleware]
-  }
-
-  package "Domain / Persistence Layer" {
-    [User Model]
-    [Role Model]
-    [Agency Model]
-    [Property Model]
-    [Type Model]
-    [Favorite Model]
-    [Consultation Model]
-  }
-
-  package "Infrastructure Layer" {
-    [App.js]
-    [Server.js]
-    [Database Config]
-    [Sequelize Index]
-    [Migrations]
-    [Seeders]
+node "Telefono o emulador" {
+  package "Expo React Native" {
+    [Auth y Role Guard] as MobileAuth
+    [Pantallas Cliente] as ClientScreens
+    [Pantallas Agente] as AgentScreens
+    [Secure Store] as SecureStore
+    [Cliente API movil] as MobileApi
   }
 }
 
-database "SQLite Database\nportal.sqlite" as DB
+cloud "Metro / Expo\n:8081 (solo desarrollo)" as Metro
 
-Cliente --> [Routes] : HTTP Requests
-[Routes] --> [User Controller]
-[Routes] --> [Auth Controller]
-[Routes] --> [Verify Role Middleware]
+node "Servidor Express :5000" {
+  package "Plataforma Web /web" {
+    [Landing y Privacidad]
+    [Desregistro publico]
+    [Panel Admin]
+    [Panel Moderador]
+    [Cliente API web]
+  }
 
-[Verify Role Middleware] --> [User Controller]
-[User Controller] --> [User Model]
-[User Controller] --> [Role Model]
-[Auth Controller] --> [User Model]
+  package "API REST /api" {
+    [Auth Routes]
+    [User y Admin Routes]
+    [Property Routes]
+    [Agency Routes]
+    [Favorite Routes]
+    [Consultation Routes]
+    [Deletion Routes]
+    [JWT y Role Middleware]
+    [Controllers]
+  }
+}
 
-[User Model] --> [Sequelize Index]
-[Role Model] --> [Sequelize Index]
-[Agency Model] --> [Sequelize Index]
-[Property Model] --> [Sequelize Index]
-[Type Model] --> [Sequelize Index]
-[Favorite Model] --> [Sequelize Index]
-[Consultation Model] --> [Sequelize Index]
+node "Persistencia" {
+  [Sequelize Models]
+  database "SQLite" as DB
+}
 
-[Sequelize Index] --> [Database Config]
-[Database Config] --> DB
+MobileUser --> MobileAuth
+MobileAuth --> ClientScreens
+MobileAuth --> AgentScreens
+MobileAuth --> SecureStore
+ClientScreens --> MobileApi
+AgentScreens --> MobileApi
+Metro ..> MobileAuth : bundle de desarrollo
 
-[Migrations] --> DB
-[Seeders] --> DB
+WebUser --> [Panel Admin]
+WebUser --> [Panel Moderador]
+PublicUser --> [Landing y Privacidad]
+PublicUser --> [Desregistro publico]
+[Panel Admin] --> [Cliente API web]
+[Panel Moderador] --> [Cliente API web]
+[Desregistro publico] --> [Cliente API web]
 
-[App.js] --> [Routes]
-[Server.js] --> [App.js]
-[Server.js] --> [Database Config]
+MobileApi --> [JWT y Role Middleware] : HTTP + JWT :5000
+[Cliente API web] --> [JWT y Role Middleware]
+[JWT y Role Middleware] --> [Auth Routes]
+[JWT y Role Middleware] --> [User y Admin Routes]
+[JWT y Role Middleware] --> [Property Routes]
+[JWT y Role Middleware] --> [Agency Routes]
+[JWT y Role Middleware] --> [Favorite Routes]
+[JWT y Role Middleware] --> [Consultation Routes]
+[JWT y Role Middleware] --> [Deletion Routes]
+[Auth Routes] --> [Controllers]
+[User y Admin Routes] --> [Controllers]
+[Property Routes] --> [Controllers]
+[Agency Routes] --> [Controllers]
+[Favorite Routes] --> [Controllers]
+[Consultation Routes] --> [Controllers]
+[Deletion Routes] --> [Controllers]
+[Controllers] --> [Sequelize Models]
+[Sequelize Models] --> DB
 
 @enduml

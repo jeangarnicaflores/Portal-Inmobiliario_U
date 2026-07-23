@@ -1,27 +1,52 @@
-// empezamos para la corta N°2 y clases
-const { hasAnyRole } = require('../utils/roleHelpers');
+const User = require('../models/user');
+const Role = require('../models/role');
 
-//  Construye middleware para permitir solo roles indicados.
 const verifyRole = (...allowedRoles) => {
-    // Middleware que permite acceso solo a roles autorizados.
     return async (req, res, next) => {
         try {
-            if (!req.user) {
+            const userId = req.user?.id;
+
+            if (!userId) {
                 return res.status(401).json({
-                    message: 'Usuario no autenticado'
+                    message: 'Debes iniciar sesión para continuar.'
                 });
             }
 
-            if (!hasAnyRole(req.user, allowedRoles)) {
+            const user = await User.findByPk(userId, {
+                include: [
+                    {
+                        model: Role,
+                        as: 'role',
+                        attributes: ['id', 'name']
+                    }
+                ]
+            });
+
+            if (!user) {
+                return res.status(404).json({
+                    message: 'Usuario no encontrado.'
+                });
+            }
+
+            const userRole = user.role?.name;
+
+            if (!userRole) {
                 return res.status(403).json({
-                    message: 'Acceso denegado por permisos insuficientes'
+                    message: 'El usuario no tiene un rol asignado.'
+                });
+            }
+
+            if (!allowedRoles.includes(userRole)) {
+                return res.status(403).json({
+                    message: 'No tienes permisos para esta acción.'
                 });
             }
 
             next();
         } catch (error) {
+            console.error(error);
             return res.status(500).json({
-                message: 'Error al verificar permisos de rol'
+                message: 'No se pudieron verificar los permisos del usuario.'
             });
         }
     };

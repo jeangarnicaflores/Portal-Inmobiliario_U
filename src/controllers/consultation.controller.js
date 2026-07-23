@@ -1,9 +1,12 @@
-// empezamos para la corta N°2
-const { Consultation, Property, User, Role, Type, Agency } = require('../models/initModels');
-const { canAccessConsultation } = require('../utils/accessControl');
-const { hasRole } = require('../utils/roleHelpers');
+const { request, response } = require('express');
 
-const consultationInclude = [
+const Consultation = require('../models/consultation');
+const Property = require('../models/property');
+const Type = require('../models/type');
+const User = require('../models/user');
+const getUserRoleName = require('../utils/getUserRoleName');
+
+const consultationIncludes = [
     {
         model: User,
         as: 'client',
@@ -12,210 +15,283 @@ const consultationInclude = [
     {
         model: Property,
         as: 'property',
-        attributes: ['id', 'title', 'isActive', 'agencyId', 'agentId'],
         include: [
-            { model: Type, as: 'type', attributes: ['id', 'name'] },
-            { model: Agency, as: 'agency', attributes: ['id', 'name'] },
+            {
+                model: Type,
+                as: 'type',
+                attributes: ['id', 'name']
+            },
             {
                 model: User,
                 as: 'agent',
-                attributes: ['id', 'name', 'lastName', 'email'],
-                include: [{ model: Role, as: 'role', attributes: ['id', 'name'] }]
+                attributes: ['id', 'name', 'lastName', 'email', 'agencyId']
+            },
+            {
+                model: User,
+                as: 'moderator',
+                attributes: ['id', 'name', 'lastName', 'email', 'agencyId']
             }
         ]
+    },
+    {
+        model: User,
+        as: 'answeredBy',
+        attributes: ['id', 'name', 'lastName', 'email']
     }
 ];
 
-// Crea consulta de cliente sobre una propiedad activa.
-const createConsultation = async (req, res) => {
+const buildConsultationQuery = (roleName, user) => {
+    const query = {
+        include: consultationIncludes,
+        order: [['id', 'DESC']]
+    };
+
+    if (roleName === 'Client') {
+        query.where = { clientId: user.id };
+    }
+
+    if (roleName === 'Agent') {
+        query.include = consultationIncludes.map((include) => {
+            if (include.as !== 'property') return include;
+            return {
+                ...include,
+                where: {
+                    agentId: user.id
+                }
+            };
+        });
+    }
+
+    if (roleName === 'Moderator') {
+        query.include = consultationIncludes.map((include) => {
+            if (include.as !== 'property') return include;
+            if (user.agencyId) {
+                return {
+                    ...include,
+                    include: include.include.map((nestedInclude) => {
+                        if (nestedInclude.as !== 'agent') return nestedInclude;
+                        return {
+                            ...nestedInclude,
+                            where: {
+                                agencyId: user.agencyId
+                            }
+                        };
+                    })
+                };
+            }
+
+            return {
+                ...include,
+                where: {
+                    moderatorId: user.id
+                }
+            };
+        });
+    }
+
+    return query;
+};
+
+const canAccessConsultation = (consultation, user, roleName) => {
+    if (roleName === 'Admin') return true;
+    if (roleName === 'Client') return Number(consultation.clientId) === Number(user.id);
+    if (roleName === 'Agent') return Number(consultation.property?.agentId) === Number(user.id);
+    if (roleName === 'Moderator') {
+        return Number(consultation.property?.moderatorId) === Number(user.id)
+            || (user.agencyId && Number(consultation.property?.agent?.agencyId) === Number(user.agencyId));
+    }
+
+    return false;
+};
+
+const getConsultations = async (req = request, res = response) => {
+    try {
+        const roleName = await getUserRoleName(req.user);
+        const consultations = await Consultation.findAll(buildConsultationQuery(roleName, req.user));
+
+        return res.status(200).json({
+            message: 'Consultas cargadas correctamente.',
+            consultations
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            message: 'No se pudieron cargar las consultas.'
+        });
+    }
+};
+
+const getConsultationById = async (req = request, res = response) => {
+    try {
+        const { id } = req.params;
+        const roleName = await getUserRoleName(req.user);
+
+        const consultation = await Consultation.findByPk(id, {
+            include: consultationIncludes
+        });
+
+        if (!consultation) {
+            return res.status(404).json({
+                message: 'Consulta no encontrada.'
+            });
+        }
+
+        if (!canAccessConsultation(consultation, req.user, roleName)) {
+            return res.status(403).json({
+                message: 'No tienes acceso a esta consulta.'
+            });
+        }
+
+        return res.status(200).json({
+            message: 'Consulta cargada correctamente.',
+            consultation
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            message: 'No se pudo cargar la consulta.'
+        });
+    }
+};
+
+const createConsultation = async (req = request, res = response) => {
     try {
         const { propertyId, message } = req.body;
 
-        if (!propertyId || !message) {
+        if (!propertyId || !message?.trim()) {
             return res.status(400).json({
-                message: 'Debes enviar propertyId y message'
+                message: 'La propiedad y el mensaje son obligatorios.'
             });
         }
 
         const property = await Property.findByPk(propertyId);
-        if (!property || !property.isActive) {
+
+        if (!property) {
             return res.status(404).json({
-                message: 'La propiedad no existe o está inactiva'
+                message: 'Propiedad no encontrada.'
             });
         }
-        //Valida que ambos campos lleguen. Si falta alguno responde 400
+
         const consultation = await Consultation.create({
             propertyId,
-            message,
+            message: message.trim(),
             clientId: req.user.id
         });
 
-        const created = await Consultation.findByPk(consultation.id, { include: consultationInclude });
+        const createdConsultation = await Consultation.findByPk(consultation.id, {
+            include: consultationIncludes
+        });
 
         return res.status(201).json({
-            message: 'Consulta creada correctamente',
-            consultation: created
+            message: 'Consulta enviada correctamente.',
+            consultation: createdConsultation
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al crear consulta',
-            detail: error.message
+            message: 'No se pudo enviar la consulta.'
         });
     }
 };
 
-// Lista consultas según rol del usuario autenticado.
-const getConsultations = async (req, res) => {
-    try {
-        const where = { isActive: true };
-        const include = [...consultationInclude];
-
-        if (hasRole(req.user, 'Client')) {
-            where.clientId = req.user.id;
-        }
-        // Si es agente, muestra consultas de sus propiedades.
-        const consultations = await Consultation.findAll({
-            where,
-            include,
-            order: [['id', 'DESC']]
-        });
-
-        const filteredConsultations = consultations.filter((item) => canAccessConsultation(req.user, item));
-
-        return res.status(200).json({
-            message: 'Consultas obtenidas correctamente',
-            consultations: filteredConsultations
-        });
-        //Responde 200 OK con el listado final ya filtrado.
-    } catch (error) {
-        return res.status(500).json({
-            message: 'Error al listar consultas',
-            detail: error.message
-        });
-    }
-};
-
-// aca empezamos nosotros - Obtiene una consulta puntual con control de acceso por recurso.
-const getConsultationById = async (req, res) => {
+const respondConsultation = async (req = request, res = response) => {
     try {
         const { id } = req.params;
-        const consultation = await Consultation.findByPk(id, { include: consultationInclude });
+        const { response: reply } = req.body;
+        const roleName = await getUserRoleName(req.user);
 
-        if (!consultation || !consultation.isActive) {
-            return res.status(404).json({
-                message: 'Consulta no encontrada'
-            });
-        }
-        //Si no existe o está inactiva, responde 404
-
-        if (!canAccessConsultation(req.user, consultation)) {
-            return res.status(403).json({
-                message: 'No tienes permisos para ver esta consulta'
-            });
-        }
-        //Verifica si el usuario tiene permiso para ver esta consulta en particular. Si no, responde 403
-        return res.status(200).json({
-            message: 'Consulta obtenida correctamente',
-            consultation
-        });
-    } catch (error) {
-        return res.status(500).json({
-            message: 'Error al obtener consulta',
-            detail: error.message
-        });
-    }
-};
-
-// Responde una consulta y ajusta estado a responded.
-const replyConsultation = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { response } = req.body;
-
-        if (!response) {
+        if (!reply?.trim()) {
             return res.status(400).json({
-                message: 'Debes enviar response para responder la consulta'
+                message: 'La respuesta es obligatoria.'
             });
         }
-        //Valida que llegue el texto de respuesta. Si no, responde 400
-        const consultation = await Consultation.findByPk(id, { include: consultationInclude });
 
-        if (!consultation || !consultation.isActive) {
+        const consultation = await Consultation.findByPk(id, {
+            include: consultationIncludes
+        });
+
+        if (!consultation) {
             return res.status(404).json({
-                message: 'Consulta no encontrada'
+                message: 'Consulta no encontrada.'
             });
         }
 
-        if (!canAccessConsultation(req.user, consultation) || hasRole(req.user, 'Client')) {
+        if (!canAccessConsultation(consultation, req.user, roleName)) {
             return res.status(403).json({
-                message: 'No tienes permisos para responder esta consulta'
+                message: 'No tienes acceso a esta consulta.'
             });
         }
 
         await consultation.update({
-            response,
-            status: 'responded',
-            respondedAt: new Date()
+            response: reply.trim(),
+            status: 'answered',
+            answeredById: req.user.id,
+            answeredAt: new Date()
+        });
+
+        const answeredConsultation = await Consultation.findByPk(id, {
+            include: consultationIncludes
         });
 
         return res.status(200).json({
-            message: 'Consulta respondida correctamente',
-            consultation
+            message: 'Respuesta enviada correctamente.',
+            consultation: answeredConsultation
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al responder consulta',
-            detail: error.message
+            message: 'No se pudo responder la consulta.'
         });
     }
 };
 
-// Cambia el estado de una consulta a pending/responded/closed.
-const updateConsultationStatus = async (req, res) => {
+const updateConsultationStatus = async (req = request, res = response) => {
     try {
         const { id } = req.params;
         const { status } = req.body;
-        const allowedStatus = ['pending', 'responded', 'closed'];
+        const roleName = await getUserRoleName(req.user);
+        const allowedStatuses = ['open', 'answered', 'closed'];
 
-        if (!allowedStatus.includes(status)) {
+        if (!allowedStatuses.includes(status)) {
             return res.status(400).json({
-                message: 'Estado inválido. Debe ser pending, responded o closed'
+                message: 'El estado de la consulta no es válido.'
             });
         }
-        //Define una whitelist de estados válidos. Si el estado enviado no está en la lista, responde 400. Esto evita que se guarden valores arbitrarios en la BD.
-        const consultation = await Consultation.findByPk(id, { include: consultationInclude });
 
-        if (!consultation || !consultation.isActive) {
+        const consultation = await Consultation.findByPk(id, {
+            include: consultationIncludes
+        });
+
+        if (!consultation) {
             return res.status(404).json({
-                message: 'Consulta no encontrada'
+                message: 'Consulta no encontrada.'
             });
         }
 
-        if (!canAccessConsultation(req.user, consultation) || hasRole(req.user, 'Client')) {
+        if (!canAccessConsultation(consultation, req.user, roleName)) {
             return res.status(403).json({
-                message: 'No tienes permisos para cambiar el estado de esta consulta'
+                message: 'No tienes acceso a esta consulta.'
             });
         }
-        //Mismo control que en replyConsultation: solo Agents o Admins con acceso pueden cambiar el estado.
+
         await consultation.update({ status });
 
         return res.status(200).json({
-            message: 'Estado de consulta actualizado correctamente',
+            message: 'Estado de la consulta actualizado correctamente.',
             consultation
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al actualizar estado de consulta',
-            detail: error.message
+            message: 'No se pudo actualizar el estado de la consulta.'
         });
     }
 };
 
 module.exports = {
-    createConsultation,
     getConsultations,
     getConsultationById,
-    replyConsultation,
+    createConsultation,
+    respondConsultation,
     updateConsultationStatus
 };
-//Exporta las 5 funciones para que el router las pueda usar.

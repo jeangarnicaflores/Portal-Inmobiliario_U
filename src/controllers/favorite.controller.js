@@ -1,120 +1,129 @@
-// empezamos para la corta N°2
-const { Favorite, Property, Type, Agency, User } = require('../models/initModels');
+const { request, response } = require('express');
 
-// Agrega una propiedad activa a favoritos del cliente autenticado.
-const createFavorite = async (req, res) => {
+const Favorite = require('../models/favorite');
+const Property = require('../models/property');
+const Type = require('../models/type');
+const User = require('../models/user');
+const getUserRoleName = require('../utils/getUserRoleName');
+
+const favoriteIncludes = [
+    {
+        model: Property,
+        as: 'property',
+        include: [
+            {
+                model: Type,
+                as: 'type',
+                attributes: ['id', 'name']
+            },
+            {
+                model: User,
+                as: 'agent',
+                attributes: ['id', 'name', 'lastName', 'email']
+            }
+        ]
+    },
+    {
+        model: User,
+        as: 'client',
+        attributes: ['id', 'name', 'lastName', 'email']
+    }
+];
+
+const getFavorites = async (req = request, res = response) => {
+    try {
+        const roleName = await getUserRoleName(req.user);
+        const where = roleName === 'Admin' ? {} : { clientId: req.user.id };
+
+        const favorites = await Favorite.findAll({
+            where,
+            include: favoriteIncludes,
+            order: [['id', 'DESC']]
+        });
+
+        return res.status(200).json({
+            message: 'Favoritos cargados correctamente.',
+            favorites
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            message: 'No se pudieron cargar los favoritos.'
+        });
+    }
+};
+
+const addFavorite = async (req = request, res = response) => {
     try {
         const { propertyId } = req.body;
 
         if (!propertyId) {
             return res.status(400).json({
-                message: 'Debes enviar propertyId'
-            });
-        }
-        //Busca la propiedad en la BD. Si no existe o está inactiva responde 404
-        const property = await Property.findByPk(propertyId);
-        if (!property || !property.isActive) {
-            return res.status(404).json({
-                message: 'La propiedad no existe o está inactiva'
+                message: 'Debes indicar una propiedad.'
             });
         }
 
-        const existingFavorite = await Favorite.findOne({
+        const property = await Property.findByPk(propertyId);
+
+        if (!property) {
+            return res.status(404).json({
+                message: 'Propiedad no encontrada.'
+            });
+        }
+
+        const [favorite, created] = await Favorite.findOrCreate({
             where: {
                 clientId: req.user.id,
                 propertyId
             }
         });
 
-        if (existingFavorite) {
-            return res.status(409).json({
-                message: 'La propiedad ya está en favoritos'
-            });
-        }
-        //Si ya existe ese favorito, responde 409 Conflict
-        const favorite = await Favorite.create({
-            clientId: req.user.id,
-            propertyId
+        const favoriteWithProperty = await Favorite.findByPk(favorite.id, {
+            include: favoriteIncludes
         });
 
-        return res.status(201).json({
-            message: 'Favorito agregado correctamente',
-            favorite
+        return res.status(created ? 201 : 200).json({
+            message: created ? 'Propiedad agregada a favoritos.' : 'La propiedad ya estaba en favoritos.',
+            favorite: favoriteWithProperty
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al agregar favorito',
-            detail: error.message
+            message: 'No se pudo agregar la propiedad a favoritos.'
         });
     }
 };
 
-// Lista favoritos del cliente autenticado.
-const getFavorites = async (req, res) => {
+const removeFavorite = async (req = request, res = response) => {
     try {
-        const favorites = await Favorite.findAll({
-            where: { clientId: req.user.id },
-            include: [
-                {
-                    model: Property,
-                    as: 'property',
-                    include: [
-                        { model: Type, as: 'type', attributes: ['id', 'name'] },
-                        { model: Agency, as: 'agency', attributes: ['id', 'name'] },
-                        { model: User, as: 'agent', attributes: ['id', 'name', 'lastName'] }
-                    ]
-                }
-            ],
-            order: [['id', 'DESC']]
+        const { propertyId } = req.params;
+
+        const deleted = await Favorite.destroy({
+            where: {
+                clientId: req.user.id,
+                propertyId
+            }
         });
 
-        return res.status(200).json({
-            message: 'Favoritos obtenidos correctamente',
-            favorites
-        });
-        //Responde 200 OK con el array de favoritos. Si no tiene ninguno, devuelve un array vacío [], no un 404.
-    } catch (error) {
-        return res.status(500).json({
-            message: 'Error al listar favoritos',
-            detail: error.message
-        });
-    }
-};
-
-//Elimina favorito del cliente autenticado.
-const deleteFavorite = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const favorite = await Favorite.findByPk(id);
-
-        if (!favorite) {
+        if (!deleted) {
             return res.status(404).json({
-                message: 'Favorito no encontrado'
+                message: 'Favorito no encontrado.'
             });
         }
-
-        if (Number(favorite.clientId) !== Number(req.user.id)) {
-            return res.status(403).json({
-                message: 'No puedes eliminar favoritos de otro usuario'
-            });
-        }
-
-        await favorite.destroy();
 
         return res.status(200).json({
-            message: 'Favorito eliminado correctamente'
+            message: 'Propiedad eliminada de favoritos.'
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al eliminar favorito',
-            detail: error.message
+            message: 'No se pudo quitar la propiedad de favoritos.'
         });
     }
 };
 
 module.exports = {
-    createFavorite,
     getFavorites,
-    deleteFavorite
+    addFavorite,
+    removeFavorite
 };
-//Exporta las 3 funciones para el router.

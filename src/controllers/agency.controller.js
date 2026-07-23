@@ -1,210 +1,236 @@
-// empezamos para la corta N°2
-const { Agency, User, Role } = require('../models/initModels');
-const { canManageAgency } = require('../utils/accessControl');
-const { hasRole } = require('../utils/roleHelpers');
+const { request, response } = require('express');
+const { Op } = require('sequelize');
 
-// plantilla para cuando  traer una agencia con sus usuarios.
-const agencyInclude = [
+const Agency = require('../models/agency');
+const User = require('../models/user');
+const validateRut = require('../utils/rutVerification');
+const getUserRoleName = require('../utils/getUserRoleName');
+
+const agencyIncludes = [
     {
         model: User,
-        as: 'users',
-        attributes: ['id', 'name', 'lastName', 'email', 'isActive'],
-        include: [
-            {
-                model: Role,
-                as: 'role',
-                attributes: ['id', 'name']
-            }
-        ]
+        as: 'agents',
+        attributes: ['id', 'name', 'lastName', 'email', 'roleId', 'isActive']
     }
 ];
 
-//  Crea una agencia inmobiliaria y Revisa que no haya otra agencia con el mismo nombre
-const createAgency = async (req, res) => {
-    try {
-        const { name, description, email, phone, address } = req.body;
+const normalizeRut = (rut) => String(rut).trim().replace(/\./g, '').replace(/-/g, '').toUpperCase();
 
-        if (!name) {
+const createAgency = async (req = request, res = response) => {
+    try {
+        const { name, agencyRut, contactEmail, phone, address, city, region } = req.body;
+
+        if (!name?.trim() || !agencyRut?.trim() || !contactEmail?.trim()) {
             return res.status(400).json({
-                message: 'El nombre de la agencia es obligatorio'
+                message: 'El nombre, RUT y correo de contacto son obligatorios.'
             });
         }
 
-        const exists = await Agency.findOne({ where: { name } });
+        const normalizedRut = normalizeRut(agencyRut);
 
-        if (exists) {
-            return res.status(409).json({
-                message: 'Ya existe una agencia con ese nombre'
+        if (!validateRut(normalizedRut)) {
+            return res.status(400).json({
+                message: 'El RUT de la agencia no es válido.'
+            });
+        }
+
+        const existingAgency = await Agency.findOne({
+            where: {
+                [Op.or]: [{ agencyRut: normalizedRut }, { contactEmail }]
+            }
+        });
+
+        if (existingAgency) {
+            return res.status(400).json({
+                message: 'El RUT o correo de la agencia ya está registrado.'
             });
         }
 
         const agency = await Agency.create({
-            name,
-            description,
-            email,
+            name: name.trim(),
+            agencyRut: normalizedRut,
+            contactEmail: contactEmail.trim(),
             phone,
-            address
+            address,
+            city,
+            region
         });
 
         return res.status(201).json({
-            message: 'Agencia creada correctamente',
+            message: 'Agencia creada correctamente.',
             agency
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al crear agencia',
-            detail: error.message
+            message: 'No se pudo crear la agencia.'
         });
     }
 };
 
-// Lista agencias activas y Por defecto muestra solo activas, pero si se pasa ?includeInactive=true muestra todas.
-const getAgencies = async (req, res) => {
+const getAgencies = async (req = request, res = response) => {
     try {
-        const includeInactive = req.query.includeInactive === 'true';
-        const where = includeInactive ? {} : { isActive: true };
+        const roleName = await getUserRoleName(req.user);
+        const where = {};
 
-        if (hasRole(req.user, 'Moderator')) {
+        if (roleName === 'Moderator') {
+            if (!req.user.agencyId) {
+                return res.status(200).json({
+                    message: 'El moderador no tiene una agencia asignada.',
+                    agencies: []
+                });
+            }
             where.id = req.user.agencyId;
+        } else if (req.query.includeInactive !== 'true') {
+            where.isActive = true;
         }
 
         const agencies = await Agency.findAll({
             where,
+            include: agencyIncludes,
             order: [['id', 'ASC']]
         });
 
         return res.status(200).json({
-            message: 'Agencias obtenidas correctamente',
+            message: 'Agencias cargadas correctamente.',
             agencies
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al listar agencias',
-            detail: error.message
+            message: 'No se pudieron cargar las agencias.'
         });
     }
 };
 
-// Obtiene detalle de una agencia por id. Si pasa validaciones, devuelve la agencia con sus usuarios.
-const getAgencyById = async (req, res) => {
+const getAgencyById = async (req = request, res = response) => {
     try {
         const { id } = req.params;
+        const roleName = await getUserRoleName(req.user);
 
-        const agency = await Agency.findByPk(id, {
-            include: agencyInclude
-        });
-
-        if (!agency) {
-            return res.status(404).json({
-                message: 'Agencia no encontrada'
+        if (roleName === 'Moderator' && Number(req.user.agencyId) !== Number(id)) {
+            return res.status(403).json({
+                message: 'No tienes acceso a esta agencia.'
             });
         }
 
-        if (hasRole(req.user, 'Moderator') && Number(req.user.agencyId) !== Number(agency.id)) {
-            return res.status(403).json({
-                message: 'No tienes permisos para ver esta agencia'
+        const agency = await Agency.findByPk(id, {
+            include: agencyIncludes
+        });
+
+        if (!agency || !agency.isActive) {
+            return res.status(404).json({
+                message: 'Agencia no encontrada.'
             });
         }
 
         return res.status(200).json({
-            message: 'Agencia obtenida correctamente',
+            message: 'Agencia cargada correctamente.',
             agency
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al obtener la agencia',
-            detail: error.message
+            message: 'No se pudo cargar la agencia.'
         });
     }
 };
 
-// Actualiza una agencia según permisos de rol. Si cambia nombre, valida que no esté repetido. Actualiza y responde 200
-const updateAgency = async (req, res) => {
+const updateAgency = async (req = request, res = response) => {
     try {
         const { id } = req.params;
+        const { agencyRut, contactEmail, ...data } = req.body;
+
         const agency = await Agency.findByPk(id);
 
-        if (!agency) {
+        if (!agency || !agency.isActive) {
             return res.status(404).json({
-                message: 'Agencia no encontrada'
+                message: 'Agencia no encontrada.'
             });
         }
 
-        if (!canManageAgency(req.user, agency.id)) {
-            return res.status(403).json({
-                message: 'No tienes permisos para editar esta agencia'
-            });
-        }
+        let normalizedRut;
 
-        const { name, description, email, phone, address } = req.body;
+        if (agencyRut?.trim()) {
+            normalizedRut = normalizeRut(agencyRut);
 
-        if (name && name !== agency.name) {
-            const duplicated = await Agency.findOne({ where: { name } });
-            if (duplicated) {
-                return res.status(409).json({
-                    message: 'Ya existe otra agencia con ese nombre'
+            if (!validateRut(normalizedRut)) {
+                return res.status(400).json({
+                    message: 'El RUT de la agencia no es válido.'
                 });
             }
         }
 
-        await agency.update({ name, description, email, phone, address });
+        if (contactEmail?.trim() || normalizedRut) {
+            const duplicateAgency = await Agency.findOne({
+                where: {
+                    id: { [Op.ne]: id },
+                    [Op.or]: [
+                        ...(contactEmail?.trim() ? [{ contactEmail }] : []),
+                        ...(normalizedRut ? [{ agencyRut: normalizedRut }] : [])
+                    ]
+                }
+            });
+
+            if (duplicateAgency) {
+                return res.status(400).json({
+                    message: 'El RUT o correo de la agencia ya está registrado.'
+                });
+            }
+        }
+
+        ['name', 'phone', 'address', 'city', 'region'].forEach((field) => {
+            if (typeof data[field] === 'string') {
+                data[field] = data[field].trim();
+            }
+        });
+
+        if (normalizedRut) data.agencyRut = normalizedRut;
+        if (contactEmail?.trim()) data.contactEmail = contactEmail.trim();
+
+        await agency.update(data);
 
         return res.status(200).json({
-            message: 'Agencia actualizada correctamente',
+            message: 'Agencia actualizada correctamente.',
             agency
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al actualizar agencia',
-            detail: error.message
+            message: 'No se pudo actualizar la agencia.'
         });
     }
 };
 
-// Desactivación lógica de agencia para mantener trazabilidad.
-const deactivateAgency = async (req, res) => {
+const deleteAgency = async (req = request, res = response) => {
     try {
         const { id } = req.params;
         const agency = await Agency.findByPk(id);
 
-        if (!agency) {
+        if (!agency || !agency.isActive) {
             return res.status(404).json({
-                message: 'Agencia no encontrada'
+                message: 'Agencia no encontrada.'
             });
         }
 
-        if (!canManageAgency(req.user, agency.id)) {
-            return res.status(403).json({
-                message: 'No tienes permisos para desactivar esta agencia'
-            });
-        }
-
-        if (!agency.isActive) {
-            return res.status(400).json({
-                message: 'La agencia ya está desactivada'
-            });
-        }
-
-        await agency.update({
-            isActive: false,
-            deletedAt: new Date()
-        });
+        agency.isActive = false;
+        await agency.save();
 
         return res.status(200).json({
-            message: 'Agencia desactivada correctamente'
+            message: 'Agencia desactivada correctamente.'
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al desactivar agencia',
-            detail: error.message
+            message: 'No se pudo desactivar la agencia.'
         });
     }
 };
-//Exporta las 5 funciones para que se usen 
+
 module.exports = {
     createAgency,
     getAgencies,
     getAgencyById,
     updateAgency,
-    deactivateAgency
+    deleteAgency
 };

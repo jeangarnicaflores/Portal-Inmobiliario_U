@@ -1,45 +1,69 @@
 const express = require('express');
 const morgan = require('morgan');
 const cors = require('cors');
-const bcryptjs = require('bcryptjs');
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ quiet: true });
 
 const db = require('./config/database');
-const { User, Role, Type } = require('./models/initModels');
+const {
+    Agency,
+    User,
+    Role,
+    Type,
+    Property,
+    Favorite,
+    Consultation,
+    AccountDeletionRequest
+} = require('./models/initModels');
 
 class Server {
     constructor() {
         this.app = express();
-        this.port = process.env.PORT || 8080;
+        this.port = process.env.PORT || 5000;
+        this.server = require('http').createServer(this.app);
 
         this.paths = {
-            auth: '/api/auth',
             users: '/api/users',
-            agencies: '/api/agencies',
+            admin: '/api/admin',
+            auth: '/api/auth',
             properties: '/api/properties',
+            agencies: '/api/agencies',
             favorites: '/api/favorites',
-            consultations: '/api/consultations'
+            consultations: '/api/consultations',
+            accountDeletionRequests: '/api/account-deletion-requests'
         };
 
-        this.dbReady = this.connectDB();
+        this.connectDB();
         this.middlewares();
+        this.staticFiles();
         this.routes();
+        this.errorHandlers();
     }
 
-    // aca empezamos nosotros - Conecta, sincroniza modelos y ejecuta seed mínimo obligatorio.
     async connectDB() {
         try {
             await db.authenticate();
-            await db.sync();
+            console.log('The database has connected successfully');
+
+            const syncOptions = { force: false };
+
+            await Role.sync(syncOptions);
+            await Type.sync(syncOptions);
+            await Agency.sync(syncOptions);
+            await User.sync(syncOptions);
+            await Property.sync(syncOptions);
+            await Favorite.sync(syncOptions);
+            await Consultation.sync(syncOptions);
+            await AccountDeletionRequest.sync(syncOptions);
+
             await this.seedCatalogs();
-            console.log('Base de datos conectada y sincronizada correctamente');
+
+            console.log('Models synchronized with the database');
         } catch (error) {
-            console.error('Error de conexión/sincronización de base de datos:', error.message);
-            throw error;
+            console.error('Unable to connect to the database:', error);
         }
     }
 
-    // aca empezamos nosotros - Carga roles, tipos y usuario admin inicial para pruebas.
     async seedCatalogs() {
         const roles = ['Admin', 'Moderator', 'Client', 'Agent'];
         const types = ['House', 'Apartment', 'Office', 'Commercial', 'Other'];
@@ -51,51 +75,64 @@ class Server {
         for (const name of types) {
             await Type.findOrCreate({ where: { name } });
         }
-
-        const adminRole = await Role.findOne({ where: { name: 'Admin' } });
-        const adminEmail = process.env.ADMIN_EMAIL || 'admin@control2.cl';
-        const adminRut = process.env.ADMIN_RUT || '11111111-1';
-
-        const admin = await User.findOne({ where: { email: adminEmail } });
-
-        if (!admin && adminRole) {
-            const adminPassword = process.env.ADMIN_PASSWORD || 'Admin1234!';
-            const encryptedPassword = bcryptjs.hashSync(adminPassword, bcryptjs.genSaltSync(10));
-
-            await User.create({
-                name: process.env.ADMIN_NAME || 'Administrador',
-                lastName: process.env.ADMIN_LAST_NAME || 'Sistema',
-                email: adminEmail,
-                rut: adminRut,
-                password: encryptedPassword,
-                roleId: adminRole.id,
-                isActive: true
-            });
-        }
     }
 
-    // aca empezamos nosotros - Middlewares globales de parseo, logging y CORS.
     middlewares() {
         this.app.use(express.json());
         this.app.use(morgan('dev'));
         this.app.use(cors());
     }
 
-    // aca empezamos nosotros - Registro centralizado de rutas del backend.
-    routes() {
-        this.app.use(this.paths.auth, require('./routes/auth.routes'));
-        this.app.use(this.paths.users, require('./routes/user.routes'));
-        this.app.use(this.paths.agencies, require('./routes/agency.routes'));
-        this.app.use(this.paths.properties, require('./routes/property.routes'));
-        this.app.use(this.paths.favorites, require('./routes/favorite.routes'));
-        this.app.use(this.paths.consultations, require('./routes/consultation.routes'));
+    staticFiles() {
+        this.app.use('/web', express.static(path.join(__dirname, '..', 'frontend', 'web')));
+        this.app.use('/shared', express.static(path.join(__dirname, '..', 'frontend', 'shared')));
+        this.app.get('/', (req, res) => res.redirect('/web/'));
+        this.app.get('/api/health', (req, res) => res.status(200).json({ status: 'ok' }));
     }
 
-    // aca empezamos nosotros - Inicia el servidor esperando que la base esté lista.
-    async listen() {
-        await this.dbReady;
+    routes() {
+        this.app.use(this.paths.users, require('./routes/user.routes'));
+        this.app.use(this.paths.admin, require('./routes/admin.routes'));
+        this.app.use(this.paths.auth, require('./routes/auth.routes'));
+        this.app.use(this.paths.properties, require('./routes/property.routes'));
+        this.app.use(this.paths.agencies, require('./routes/agency.routes'));
+        this.app.use(this.paths.favorites, require('./routes/favorite.routes'));
+        this.app.use(this.paths.consultations, require('./routes/consultation.routes'));
+        this.app.use(this.paths.accountDeletionRequests, require('./routes/accountDeletion.routes'));
+    }
+
+    errorHandlers() {
+        this.app.use('/api', (req, res) => {
+            return res.status(404).json({
+                message: 'No encontramos lo que buscas.'
+            });
+        });
+
+        this.app.use((error, req, res, next) => {
+            console.error(error);
+
+            if (res.headersSent) {
+                return next(error);
+            }
+
+            if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
+                return res.status(400).json({
+                    message: 'La solicitud contiene datos no válidos.'
+                });
+            }
+
+            const status = error.status || 500;
+            const message = status >= 500
+                ? 'Algo salió mal de nuestro lado. Intenta de nuevo en unos minutos.'
+                : 'No se pudo procesar la solicitud.';
+
+            return res.status(status).json({ message });
+        });
+    }
+
+    listen() {
         this.app.listen(this.port, () => {
-            console.log(`Servidor backend corriendo en http://localhost:${this.port}`);
+            console.log(`Server running on port: http://localhost:${this.port}`);
         });
     }
 }

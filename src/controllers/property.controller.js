@@ -1,10 +1,11 @@
-// empezamos para la corta N°2
+const { request, response } = require('express');
 
-const { Property, Type, User, Role, Agency } = require('../models/initModels');
-const { canManageProperty } = require('../utils/accessControl');
-const { hasRole } = require('../utils/roleHelpers');
+const Property = require('../models/property');
+const Type = require('../models/type');
+const User = require('../models/user');
+const getUserRoleName = require('../utils/getUserRoleName');
 
-const propertyInclude = [
+const propertyIncludes = [
     {
         model: Type,
         as: 'type',
@@ -13,71 +14,16 @@ const propertyInclude = [
     {
         model: User,
         as: 'agent',
-        attributes: ['id', 'name', 'lastName', 'email', 'agencyId'],
-        include: [
-            {
-                model: Role,
-                as: 'role',
-                attributes: ['id', 'name']
-            }
-        ]
+        attributes: ['id', 'name', 'lastName', 'email']
     },
     {
-        model: Agency,
-        as: 'agency',
-        attributes: ['id', 'name', 'isActive']
+        model: User,
+        as: 'moderator',
+        attributes: ['id', 'name', 'lastName', 'email']
     }
 ];
 
-// aca empezamos nosotros - Normaliza campo images para guardar como JSON de texto.
-const normalizeImages = (images) => {
-    if (!images) return null;
-    if (typeof images === 'string') return images;
-    return JSON.stringify(images);
-};
-
-// Resuelve agente y agencia final según rol de quien crea propiedad.
-const resolvePropertyOwnership = async (authUser, requestedAgentId) => {
-    if (hasRole(authUser, 'Agent')) {
-        if (!authUser.agencyId) {
-            throw new Error('El agente autenticado no tiene agencia asociada');
-        }
-        return {
-            agentId: authUser.id,
-            agencyId: authUser.agencyId
-        };
-    }
-
-    if (!requestedAgentId) {
-        throw new Error('Debes enviar agentId para este rol');
-    }
-    //Si el usuario no es Agent (es Admin o Moderator) y no envió agentId, lanza error porque estos roles sí deben especificar a qué agente asignar la propiedad.
-    const agent = await User.findByPk(requestedAgentId, {
-        include: [
-            {
-                model: Role,
-                as: 'role',
-                attributes: ['id', 'name']
-            }
-        ]
-    });
-
-    if (!agent || !agent.isActive || !hasRole(agent, 'Agent')) {
-        throw new Error('El agentId enviado no corresponde a un agente activo');
-    }
-
-    if (hasRole(authUser, 'Moderator') && Number(authUser.agencyId) !== Number(agent.agencyId)) {
-        throw new Error('No puedes crear propiedades para agentes de otra agencia');
-    }
-
-    return {
-        agentId: agent.id,
-        agencyId: agent.agencyId
-    };
-};
-
-// Crea una propiedad validando tipo, agente y agencia.
-const createProperty = async (req, res) => {
+const createProperty = async (req = request, res = response) => {
     try {
         const {
             title,
@@ -88,200 +34,231 @@ const createProperty = async (req, res) => {
             region,
             operationType,
             typeId,
-            agentId: requestedAgentId,
-            images,
-            ...optionalFields
+            agentId,
+            moderatorId,
+            ...data
         } = req.body;
-        //Desestructura el body separando los campos obligatorios de los opcionales. 
-        if (!title || !description || !address || !county || !city || !region || !operationType || !typeId) {
+        const roleName = await getUserRoleName(req.user);
+        const effectiveAgentId = roleName === 'Agent' ? req.user.id : agentId;
+
+        if (
+            !title?.trim() ||
+            !description?.trim() ||
+            !address?.trim() ||
+            !county?.trim() ||
+            !city?.trim() ||
+            !region?.trim() ||
+            !operationType?.trim() ||
+            !typeId ||
+            !effectiveAgentId
+        ) {
             return res.status(400).json({
-                message: 'Faltan campos obligatorios para crear la propiedad'
+                message: 'Faltan campos obligatorios de la propiedad.'
             });
         }
 
         const type = await Type.findByPk(typeId);
-        if (!type || !type.isActive) {
-            return res.status(404).json({
-                message: 'El tipo de propiedad no existe o está inactivo'
+        if (!type) {
+            return res.status(400).json({
+                message: 'El tipo de propiedad no existe.'
             });
         }
 
-        const ownership = await resolvePropertyOwnership(req.user, requestedAgentId);
-        const agency = await Agency.findByPk(ownership.agencyId);
-
-        if (!agency || !agency.isActive) {
-            return res.status(404).json({
-                message: 'La agencia asociada a la propiedad no existe o está inactiva'
+        const agent = await User.findByPk(effectiveAgentId);
+        if (!agent) {
+            return res.status(400).json({
+                message: 'El agente indicado no existe.'
             });
         }
 
-        const property = await Property.create({
-            title,
-            description,
-            address,
-            county,
-            city,
-            region,
-            operationType,
-            typeId,
-            agentId: ownership.agentId,
-            agencyId: ownership.agencyId,
-            images: normalizeImages(images),
-            ...optionalFields
-        });
-        //Crea la propiedad con los datos enviados y los agentId y agencyId resueltos según el rol del usuario autenticado.
-        const createdProperty = await Property.findByPk(property.id, {
-            include: propertyInclude
-        });
-
-        return res.status(201).json({
-            message: 'Propiedad creada correctamente',
-            property: createdProperty
-        });
-    } catch (error) {
-        return res.status(400).json({
-            message: 'No se pudo crear la propiedad',
-            detail: error.message
-        });
-    }
-};
-
-// Lista propiedades activas para consumo público.
-const getProperties = async (_req, res) => {
-    try {
-        const properties = await Property.findAll({
-            where: { isActive: true },
-            include: propertyInclude,
-            order: [['id', 'DESC']]
-        });
-
-        return res.status(200).json({
-            message: 'Propiedades obtenidas correctamente',
-            properties
-        });
-    } catch (error) {
-        return res.status(500).json({
-            message: 'Error al listar propiedades',
-            detail: error.message
-        });
-    }
-};
-
-// Obtiene detalle de una propiedad activa por id.
-const getPropertyById = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const property = await Property.findByPk(id, {
-            include: propertyInclude
-        });
-
-        if (!property || !property.isActive) {
-            return res.status(404).json({
-                message: 'Propiedad no encontrada'
-            });
-        }
-
-        return res.status(200).json({
-            message: 'Propiedad obtenida correctamente',
-            property
-        });
-    } catch (error) {
-        return res.status(500).json({
-            message: 'Error al obtener propiedad',
-            detail: error.message
-        });
-    }
-};
-
-//Actualiza una propiedad según permisos de acceso.
-const updateProperty = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const property = await Property.findByPk(id, { include: propertyInclude });
-
-        if (!property) {
-            return res.status(404).json({
-                message: 'Propiedad no encontrada'
-            });
-        }
-
-        if (!canManageProperty(req.user, property)) {
-            return res.status(403).json({
-                message: 'No tienes permisos para editar esta propiedad'
-            });
-        }
-
-        const updates = { ...req.body };
-        delete updates.id;
-        delete updates.agentId;
-        delete updates.agencyId;
-        delete updates.deletedAt;
-        //Copia el body en un objeto nuevo y elimina campos que nunca deben modif
-        if (updates.typeId) {
-            const type = await Type.findByPk(updates.typeId);
-            if (!type || !type.isActive) {
-                return res.status(404).json({
-                    message: 'El tipo de propiedad no existe o está inactivo'
+        if (moderatorId) {
+            const moderator = await User.findByPk(moderatorId);
+            if (!moderator) {
+                return res.status(400).json({
+                    message: 'El moderador indicado no existe.'
                 });
             }
         }
 
-        if (Object.prototype.hasOwnProperty.call(updates, 'images')) {
-            updates.images = normalizeImages(updates.images);
-        }
+        const property = await Property.create({
+            title: title.trim(),
+            description: description.trim(),
+            address: address.trim(),
+            county: county.trim(),
+            city: city.trim(),
+            region: region.trim(),
+            operationType: operationType.trim(),
+            typeId,
+            agentId: effectiveAgentId,
+            moderatorId,
+            ...data
+        });
 
-        await property.update(updates);
+        const createdProperty = await Property.findByPk(property.id, {
+            include: propertyIncludes
+        });
 
-        const updatedProperty = await Property.findByPk(id, { include: propertyInclude });
-
-        return res.status(200).json({
-            message: 'Propiedad actualizada correctamente',
-            property: updatedProperty
+        return res.status(201).json({
+            message: 'Propiedad publicada correctamente.',
+            property: createdProperty
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al actualizar propiedad',
-            detail: error.message
+            message: 'No se pudo publicar la propiedad.'
         });
     }
 };
 
-// Desactiva propiedad con eliminación lógica.
-const deactivateProperty = async (req, res) => {
+const getProperties = async (req = request, res = response) => {
     try {
-        const { id } = req.params;
-        const property = await Property.findByPk(id);
-
-        if (!property) {
-            return res.status(404).json({
-                message: 'Propiedad no encontrada'
-            });
-        }
-
-        if (!canManageProperty(req.user, property)) {
-            return res.status(403).json({
-                message: 'No tienes permisos para desactivar esta propiedad'
-            });
-        }
-
-        if (!property.isActive) {
-            return res.status(400).json({
-                message: 'La propiedad ya está desactivada'
-            });
-        }
-
-        await property.update({
-            isActive: false,
-            deletedAt: new Date()
+        const properties = await Property.findAll({
+            where: req.query.includeInactive === 'true' ? {} : { isActive: true },
+            include: propertyIncludes,
+            order: [['id', 'ASC']]
         });
 
         return res.status(200).json({
-            message: 'Propiedad desactivada correctamente'
+            message: 'Propiedades cargadas correctamente.',
+            properties
         });
     } catch (error) {
+        console.error(error);
         return res.status(500).json({
-            message: 'Error al desactivar propiedad',
-            detail: error.message
+            message: 'No se pudieron cargar las propiedades.'
+        });
+    }
+};
+
+const getPropertyById = async (req = request, res = response) => {
+    try {
+        const { id } = req.params;
+
+        const property = await Property.findByPk(id, {
+            include: propertyIncludes
+        });
+
+        if (!property || !property.isActive) {
+            return res.status(404).json({
+                message: 'Propiedad no encontrada.'
+            });
+        }
+
+        return res.status(200).json({
+            message: 'Propiedad cargada correctamente.',
+            property
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            message: 'No se pudo cargar la propiedad.'
+        });
+    }
+};
+
+const updateProperty = async (req = request, res = response) => {
+    try {
+        const { id } = req.params;
+        const { typeId, agentId, moderatorId, ...data } = req.body;
+        const roleName = await getUserRoleName(req.user);
+
+        const property = await Property.findByPk(id);
+
+        if (!property || !property.isActive) {
+            return res.status(404).json({
+                message: 'Propiedad no encontrada.'
+            });
+        }
+
+        if (roleName === 'Agent' && Number(property.agentId) !== Number(req.user.id)) {
+            return res.status(403).json({
+                message: 'No tienes acceso a esta propiedad.'
+            });
+        }
+
+        if (typeId) {
+            const type = await Type.findByPk(typeId);
+            if (!type) {
+                return res.status(400).json({
+                    message: 'El tipo de propiedad no existe.'
+                });
+            }
+            data.typeId = typeId;
+        }
+
+        if (agentId && roleName !== 'Agent') {
+            const agent = await User.findByPk(agentId);
+            if (!agent) {
+                return res.status(400).json({
+                    message: 'El agente indicado no existe.'
+                });
+            }
+            data.agentId = agentId;
+        }
+
+        if (moderatorId && roleName !== 'Agent') {
+            const moderator = await User.findByPk(moderatorId);
+            if (!moderator) {
+                return res.status(400).json({
+                    message: 'El moderador indicado no existe.'
+                });
+            }
+            data.moderatorId = moderatorId;
+        }
+
+        ['title', 'description', 'address', 'county', 'city', 'region', 'operationType'].forEach((field) => {
+            if (typeof data[field] === 'string') {
+                data[field] = data[field].trim();
+            }
+        });
+
+        await property.update(data);
+
+        const updatedProperty = await Property.findByPk(id, {
+            include: propertyIncludes
+        });
+
+        return res.status(200).json({
+            message: 'Propiedad actualizada correctamente.',
+            property: updatedProperty
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            message: 'No se pudo actualizar la propiedad.'
+        });
+    }
+};
+
+const deleteProperty = async (req = request, res = response) => {
+    try {
+        const { id } = req.params;
+        const roleName = await getUserRoleName(req.user);
+
+        const property = await Property.findByPk(id);
+
+        if (!property || !property.isActive) {
+            return res.status(404).json({
+                message: 'Propiedad no encontrada.'
+            });
+        }
+
+        if (roleName === 'Agent' && Number(property.agentId) !== Number(req.user.id)) {
+            return res.status(403).json({
+                message: 'No tienes acceso a esta propiedad.'
+            });
+        }
+
+        property.isActive = false;
+        await property.save();
+
+        return res.status(200).json({
+            message: 'Propiedad desactivada correctamente.'
+        });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            message: 'No se pudo desactivar la propiedad.'
         });
     }
 };
@@ -291,5 +268,5 @@ module.exports = {
     getProperties,
     getPropertyById,
     updateProperty,
-    deactivateProperty
+    deleteProperty
 };

@@ -1,150 +1,219 @@
 # Portal Inmobiliario - Control 2
 
-Backend REST para una plataforma inmobiliaria con autenticación JWT, autorización por roles, validaciones de negocio y base de datos SQLite.
+Entrega de Control 3 con una aplicacion movil Expo para Cliente y Agente, una
+plataforma web para Administrador y Moderador, y una API REST compartida.
 
-## Tecnologías utilizadas
+## Estudiante
 
-- Node.js
-- Express.js
-- Sequelize
-- SQLite
-- JWT (`jsonwebtoken`)
-- `bcryptjs`
-- `dotenv`
-- `cors`
-- `morgan`
-- `express-validator`
+- RUT: 208321870
 
-## Requisitos previos
+## Tecnologias
 
-- Node.js 18+ (recomendado 20+)
-- npm
+- Mobile: Expo SDK 54, React Native y Secure Store.
+- Web: HTML, CSS y JavaScript.
+- Backend: Node.js, Express, Sequelize y SQLite.
+- Seguridad: JWT, bcrypt y autorizacion por roles.
 
-## Configuración del proyecto
+## Requisitos
 
-1. Instalar dependencias:
+- Node.js LTS.
+- npm.
+- Expo Go en el telefono, o un emulador Android/iOS.
 
-```bash
-npm install
+## Instalacion inicial
+
+Desde la raiz del repositorio, en PowerShell:
+
+```powershell
+cmd /c npm install
+cmd /c npm run mobile:install
+Copy-Item .env.example .env
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-2. Crear el archivo `.env` usando como base `.env.example`.
+Copiar el secreto generado y reemplazar `JWT_SECRET` dentro de `.env`. Luego
+crear los usuarios y datos de demostracion:
 
-Contenido mínimo sugerido:
+```powershell
+cmd /c npm run seed:demo
+```
 
+## Correr todo
 
+Un solo comando abre el backend/web y el servidor de desarrollo de Expo:
 
-Ejemplo de env
-Entorno backend Control 2
+```powershell
+cmd /c npm run dev:all
+```
+
+Este comando es util para levantar los procesos rapidamente, pero algunas
+terminales pueden ocultar el QR de Expo al combinar ambas salidas.
+
+Servicios iniciados:
+
+| Servicio | Direccion |
+| --- | --- |
+| Web y API | `http://localhost:5000` |
+| Plataforma web | `http://localhost:5000/web/` |
+| Estado de API | `http://localhost:5000/api/health` |
+| Expo/Metro | `http://localhost:8081` aproximadamente |
+
+Expo usa un segundo puerto solamente mientras se desarrolla. La aplicacion
+instalada no abre ese puerto; consume la API del puerto `5000`.
+
+## Correr por separado
+
+Esta es la forma recomendada para probar con Expo Go porque muestra el QR.
+
+Terminal 1, desde la raiz del proyecto, backend y web:
+
+```powershell
+cmd /c npm run dev
+```
+
+Terminal 2, aplicacion Expo por red local:
+
+```powershell
+cd frontend/mobile
+cmd /c npx expo start --lan --clear
+```
+
+## Conexion desde Expo
+
+Escanear con Expo Go el QR mostrado en la Terminal 2. El telefono y el
+computador deben estar conectados a la misma red Wi-Fi.
+
+Cuando Expo se inicia con `--lan`, la app detecta la IP del computador y
+completa `Servidor API` automaticamente. Normalmente no es necesario cambiarlo.
+
+Direcciones usadas segun el entorno:
+
+- Emulador Android: `http://10.0.2.2:5000`.
+- Simulador iOS: `http://localhost:5000`.
+- Telefono con Expo Go: `http://IP_DEL_PC:5000`.
+
+Si la deteccion automatica falla, consultar la IPv4 del computador:
+
+```powershell
+ipconfig
+```
+
+Luego escribir en `Servidor API`, por ejemplo:
+
+```text
+http://192.168.0.27:5000
+```
+
+## Usuarios de prueba
+
+Todos usan la contrasena `Portal1234`.
+
+| Rol | Email | Interfaz |
+| --- | --- | --- |
+| Admin | `admin@portal.cl` | Web `/web/` |
+| Moderator | `moderador@portal.cl` | Web `/web/` |
+| Agent | `agente@portal.cl` | Aplicacion Expo |
+| Client | `cliente@portal.cl` | Aplicacion Expo |
+
+## Funcionalidades de Control 3
+
+Aplicacion móvil:
+
+- Cliente: registro, login, propiedades, filtros, detalle, favoritos, consultas,
+  perfil y desregistro.
+- Agente: login, propiedades propias, crear, editar, desactivar, revisar y
+  responder consultas, perfil y desregistro.
+- La sesion se almacena con `expo-secure-store`.
+- Admin y Moderator no pueden ingresar a la aplicacion movil.
+
+Plataforma web:
+
+- Landing, privacidad y solicitud publica de eliminacion.
+- Panel de Administrador para usuarios, agencias, moderadores y supervision.
+- Panel de Moderador para agencias, propiedades y consultas.
+- Client y Agent no pueden ingresar al panel web.
+
+## Estructura
+
+```text
+frontend/
+|-- mobile/                  # Proyecto Expo / React Native
+|   |-- assets/
+|   |-- src/api/
+|   |-- src/components/
+|   |-- src/context/
+|   |-- src/navigation/
+|   `-- src/screens/
+|-- web/                     # Plataforma web normal
+`-- shared/                  # Cliente HTTP exclusivo de la web
+
+src/
+|-- config/
+|-- controllers/
+|-- middlewares/
+|-- models/
+|-- routes/
+|-- scripts/
+|-- utils/
+|-- app.js
+`-- server.js
+```
+
+## Variables de entorno backend
+
+```env
 NODE_ENV=development
-PORT=8080
-DB_NAME=portal_inmobiliario_control2
-JWT_SECRET=cambia_este_valor_por_un_token_seguro
-
-# Seed de administrador inicial (opcional, tienen valores por defecto)
-ADMIN_NAME=Administrador
-ADMIN_LAST_NAME=Sistema
-ADMIN_EMAIL=admin@control2.cl
-ADMIN_RUT=11111111-1
-ADMIN_PASSWORD=Admin1234!
+PORT=5000
+DB_NAME=portal_inmobiliario
+JWT_SECRET=replace_this_with_a_secure_32_byte_hex_secret
 ```
 
-3. Levantar el backend:
+La app Expo permite definir la URL desde el login. Opcionalmente se puede crear
+`frontend/mobile/.env` desde su ejemplo:
 
-```bash
-npm run dev
+```env
+EXPO_PUBLIC_API_URL=
 ```
-
-El servidor quedará disponible en:
-
-`http://localhost:8080`
-
-## Scripts
-
-- `npm run dev`: inicia en modo desarrollo con nodemon.
-- `npm run start`: inicia con node.
-- `npm run db:migrate:up`: ejecuta migraciones con sequelize-cli.
-- `npm run db:migrate:down`: revierte la última migración.
-- `npm run db:seed`: ejecuta seeders con sequelize-cli.
-
-## Seed automático incluido
-
-Al iniciar el backend se cargan automáticamente:
-
-- Roles: `Admin`, `Moderator`, `Client`, `Agent`.
-- Tipos de propiedad: `House`, `Apartment`, `Office`, `Commercial`, `Other`.
-- Usuario administrador inicial (si no existe).
-
-## Roles y permisos (resumen)
-
-- `Admin`: control global de usuarios, agencias, propiedades y consultas.
-- `Moderator`: administra recursos de su propia agencia.
-- `Agent`: gestiona solo sus propiedades y consultas asociadas.
-- `Client`: registro/login, favoritos y consultas de propiedades.
 
 ## Endpoints principales
 
-### Auth
+```text
+POST   /api/auth/register
+POST   /api/auth/login
 
-- `POST /api/auth/register`
-- `POST /api/auth/login`
+GET    /api/properties
+GET    /api/properties/:id
+POST   /api/properties
+PUT    /api/properties/:id
+DELETE /api/properties/:id
 
-### Users
+GET    /api/favorites
+POST   /api/favorites
+DELETE /api/favorites/:propertyId
 
-- `GET /api/users`
-- `POST /api/users`
-- `GET /api/users/:id`
-- `PATCH /api/users/:id`
-- `PATCH /api/users/:id/deactivate`
+GET    /api/consultations
+POST   /api/consultations
+PATCH  /api/consultations/:id/respond
+PATCH  /api/consultations/:id/status
 
-### Agencies
+PATCH  /api/users/me/deactivate
+POST   /api/account-deletion-requests
+GET    /api/account-deletion-requests
+PATCH  /api/account-deletion-requests/:id
+```
 
-- `POST /api/agencies`
-- `GET /api/agencies`
-- `GET /api/agencies/:id`
-- `PATCH /api/agencies/:id`
-- `PATCH /api/agencies/:id/deactivate`
+## Pruebas rapidas
 
-### Properties
+Con el servidor corriendo:
 
-- `POST /api/properties`
-- `GET /api/properties`
-- `GET /api/properties/:id`
-- `PATCH /api/properties/:id`
-- `PATCH /api/properties/:id/deactivate`
+```powershell
+Invoke-WebRequest -Uri http://localhost:5000/api/health
+Invoke-WebRequest -Uri http://localhost:5000/api/properties
+cmd /c npm run mobile:doctor
+```
 
-### Favorites
+## Documentacion
 
-- `POST /api/favorites`
-- `GET /api/favorites`
-- `DELETE /api/favorites/:id`
-
-### Consultations
-
-- `POST /api/consultations`
-- `GET /api/consultations`
-- `GET /api/consultations/:id`
-- `PATCH /api/consultations/:id/reply`
-- `PATCH /api/consultations/:id/status`
-
-## Postman
-
-Se incluye colección lista para importar en:
-
-`documents/control2_postman_collection.json`
-
-Pasos recomendados:
-
-1. Importar colección.
-2. Ejecutar `Login Admin` y guardar token en variable `adminToken`.
-3. Crear agencia y agente.
-4. Ejecutar `Login Agent` y guardar token en `agentToken`.
-5. Registrar cliente y guardar token en `clientToken`.
-6. Probar flujo de propiedad, favoritos y consultas.
-
-## Notas de validación
-
-- Contraseñas se almacenan hasheadas.
-- El backend no retorna contraseñas en respuestas.
-- Se aplican validaciones de email, RUT, estado, existencia de relaciones y permisos.
-- Se usa eliminación lógica (`isActive`, `deletedAt`) en entidades principales.
+- [Arquitectura de Control 3](documents/control-3-architecture.md)
+- [Diagrama de arquitectura](documents/architecture_diagram.puml)
+- [Diagrama de base de datos](documents/db_diagram.puml)
